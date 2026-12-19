@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>すいてき.</title>
+<title>すいてき</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070b14"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +15,7 @@ html,body{height:100%;margin:0;background:#070b14;overflow:hidden;touch-action:n
 #hint p{margin:0;letter-spacing:.35em;font-size:13px;color:#c5cfdd}
 #hint small{margin-top:26px;letter-spacing:.2em;font-size:11px;color:var(--mute)}
 #hint.gone{opacity:0}
+#hint small{animation:hp 2.6s ease-in-out infinite}@keyframes hp{50%{opacity:.35}}
 #menu{max-height:86vh;overflow-y:auto;touch-action:pan-y}
 #tm{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:400 44px/1 "Share Tech Mono",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#dfe8f3;text-shadow:0 0 14px rgba(160,190,230,.55),0 2px 18px rgba(0,0,0,.6);opacity:0;transition:opacity 1.2s;pointer-events:none;font-variant-numeric:tabular-nums}
 #tm.on{opacity:.8}#tm.pause{opacity:.45}
@@ -66,7 +67,7 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0 0}
 <div id="tm"></div>
 <div id="pay"><div class="card"><h3>プレミアム</h3><p>すべての窓・雨音・BGMが<br>いつでも選べるようになります。</p><p style="font-size:12px;color:var(--mute)">窓 5種／雨音 4種／BGM 4種<br>一度のお支払いで、ずっと使えます。</p><div class="price" id="price">買い切り　¥ ---</div><div class="btn2"><button class="chip buy" id="buy">購入する</button><button class="chip" id="rstr">購入を復元</button><button class="chip" id="payx">閉じる</button></div></div></div>
 <button id="mb" aria-label="設定">···</button>
-<div id="hint"><h1>すいてき.</h1><p>雨の日の、何もしない贅沢。</p><small>なぞる　・　タップで水滴をつぶす　・　長押しで設定</small></div>
+<div id="hint"><h1>すいてき</h1><p>日常に一滴の休息を</p><small>タップして始める</small></div>
 <div id="menu">
  <div class="row"><h4>窓</h4><div class="chips" id="c-scene"></div></div>
  <div class="row"><h4>雨音</h4><div class="chips" id="c-rain"></div></div>
@@ -120,31 +121,34 @@ const SCENES=[
 
 const IMGS={"city": "assets/city.jpg", "forest": "assets/forest.jpg", "cafe": "assets/cafe.jpg"},SIMG={};
 function cover(c,im,w,h){const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;c.imageSmoothingQuality='high';c.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh)}
-SCENES.forEach(s=>{if(!IMGS[s.id])return;const f0=s.f;s.f=(c,w,h,r)=>{const im=SIMG[s.id];if(im)cover(c,im,w,h);else f0(c,w,h,r)};const im=new Image();im.onload=()=>{SIMG[s.id]=im;if(st.scene===s.id&&sharp)buildScene(1)};im.src=IMGS[s.id]});
+SCENES.find(s=>s.id==='cafe').glass=[.126,.134,.876,.725];
+SCENES.forEach(s=>{if(!IMGS[s.id])return;const f0=s.f;s.f=(c,w,h,r)=>{const im=SIMG[s.id];if(im){cover(c,im,w,h);if(s.glass){const k=Math.max(w/im.width,h/im.height),ox=(w-im.width*k)/2,oy=(h-im.height*k)/2,g=s.glass,X=n=>(ox+n*im.width*k)*1.05-w*.025,Y=n=>(oy+n*im.height*k)*1.05-h*.025;GL={x0:Math.max(0,X(g[0])),y0:Math.max(0,Y(g[1])),x1:Math.min(w,X(g[2])),y1:Math.min(h,Y(g[3]))}}}else f0(c,w,h,r)};const im=new Image();im.onload=()=>{SIMG[s.id]=im;if(st.scene===s.id&&sharp)buildScene(1)};im.src=IMGS[s.id]});
 /* ================= 窓ガラス（曇り・水滴・指） ================= */
 const cv=$('#cv'),cx=cv.getContext('2d',{alpha:false});
-let W,H,S,U,CW,CH,sharp,blurC,fogC,fx,mask,mx,spr,drops=[],maskDirty=true,flash=0;const MS=.5,MAXD=200;
+let W,H,S,U,CW,CH,sharp,blurC,fogC,fx,mask,mx,spr,drops=[],maskDirty=true,flash=0;const MS=.6,MAXD=200;
 const cnv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function mkSprite(){const n=128,c=cnv(n,n),g=c.getContext('2d'),m=n/2,rr=n*.37;const gr=g.createRadialGradient(m,m,0,m,m,m);
  [[0,0],[.45,.05],[.73,.42],[.75,.3],[1,0]].forEach(([o,a])=>gr.addColorStop(o,`rgba(0,0,0,${a})`));g.fillStyle=gr;g.fillRect(0,0,n,n);
  g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.ellipse(m-rr*.38,m-rr*.45,rr*.2,rr*.12,-.6,0,7);g.fill();
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=n*.02;g.beginPath();g.arc(m,m,rr*.88,.2,1.4);g.stroke();return c}
 let snap,snapA=0,ringC,rx,rfc=0;
-function buildScene(fd){if(fd&&sharp){snap=cnv(CW,CH);snap.getContext('2d').drawImage(cv,0,0);snapA=1}const sc=SCENES.find(x=>x.id===st.scene);sharp=cnv(CW,CH);sc.f(sharp.getContext('2d'),CW,CH,seeded(sc.id.charCodeAt(0)*131+sc.id.length));
+let GL=null,GB={x0:0,y0:0,x1:1,y1:1};
+function fitDrops(){const b=GB;drops=drops.filter(d=>d.x>=b.x0&&d.x<=b.x1&&d.y>=b.y0&&d.y<=b.y1);const want=Math.round(90*Math.min(1,(b.x1-b.x0)*(b.y1-b.y0)/(CW*CH)+.15));while(drops.length<want)mk(R(b.x0,b.x1),R(b.y0,b.y1),Math.pow(Math.random(),1.8)*7*U+2*U,{g:Math.random()<.5?R(.002,.007)*U:0})}
+function buildScene(fd){if(fd&&sharp){snap=cnv(CW,CH);snap.getContext('2d').drawImage(cv,0,0);snapA=1}const sc=SCENES.find(x=>x.id===st.scene);sharp=cnv(CW,CH);GL=null;sc.f(sharp.getContext('2d'),CW,CH,seeded(sc.id.charCodeAt(0)*131+sc.id.length));GB=GL||{x0:0,y0:0,x1:CW,y1:CH};fitDrops();
  const t1=cnv(Math.max(8,CW>>4),Math.max(8,CH>>4)),t2=cnv(CW>>2,CH>>2);let c=t1.getContext('2d');c.drawImage(sharp,0,0,t1.width,t1.height);t2.getContext('2d').drawImage(t1,0,0,t2.width,t2.height);
- blurC=cnv(CW,CH);c=blurC.getContext('2d');c.drawImage(t2,0,0,CW,CH);c.drawImage(t2,-CW*.025,-CH*.025,CW*1.05,CH*1.05);c.fillStyle='rgba(165,180,205,.26)';c.fillRect(0,0,CW,CH);maskDirty=true}
+ blurC=cnv(CW,CH);c=blurC.getContext('2d');c.drawImage(t2,0,0,CW,CH);c.drawImage(t2,-CW*.025,-CH*.025,CW*1.05,CH*1.05);c.fillStyle='rgba(170,185,210,.4)';c.fillRect(0,0,CW,CH);maskDirty=true}
 function build(){W=innerWidth;H=innerHeight;S=Math.min(devicePixelRatio||1,SCAP);CW=cv.width=Math.round(W*S);CH=cv.height=Math.round(H*S);U=S*Math.max(.85,Math.min(W,H)/400);
  fogC=cnv(CW,CH);fx=fogC.getContext('2d');ringC=cnv(CW,CH);rx=ringC.getContext('2d');mask=cnv(Math.round(CW*MS),Math.round(CH*MS));mx=mask.getContext('2d',{willReadFrequently:true});spr=mkSprite();gw=Math.ceil(CW*GS);gh=Math.ceil(CH*GS);G=new Uint8Array(gw*gh);buildScene();
- drops=[];for(let i=0;i<90;i++)mk(R(0,CW),R(0,CH),Math.pow(Math.random(),1.8)*7*U+2*U,{g:Math.random()<.5?R(.002,.007)*U:0})}
+ drops=[];for(let i=0;i<90;i++)mk(R(GB.x0,GB.x1),R(GB.y0,GB.y1),Math.pow(Math.random(),1.8)*7*U+2*U,{g:Math.random()<.5?R(.002,.007)*U:0})}
 function mk(x,y,r,o){const d={x,y,r,vx:0,vy:0,g:0,rc:R(6.5,11)*U,mv:false,act:0,px:x,py:y,shed:0,...o};drops.push(d);return d}
-function wipe(x,y,r){const g=mx.createRadialGradient(x*MS,y*MS,0,x*MS,y*MS,r*MS);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.8,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');mx.fillStyle=g;mx.beginPath();mx.arc(x*MS,y*MS,r*MS,0,7);mx.fill();maskDirty=true}
+function wipe(x,y,r){const g=mx.createRadialGradient(x*MS,y*MS,0,x*MS,y*MS,r*MS);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.9,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');mx.fillStyle=g;mx.beginPath();mx.arc(x*MS,y*MS,r*MS,0,7);mx.fill();maskDirty=true}
 function line(x1,y1,x2,y2,w){mx.strokeStyle='#fff';mx.lineWidth=Math.max(1.2,w*MS);mx.lineCap='round';mx.beginPath();mx.moveTo(x1*MS,y1*MS);mx.lineTo(x2*MS,y2*MS);mx.stroke();maskDirty=true}
 const GS=.3;let G,gw,gh;
 const gi=(i,j)=>{i=Math.round(i);j=Math.round(j);return i<0||j<0||i>=gw||j>=gh?0:G[j*gw+i]};
 const gv=(x,y)=>gi(x*GS,y*GS)/255;
 function stamp(x,y,r){const a=x*GS,b=y*GS,q=r*GS;for(let j=Math.max(0,Math.floor(b-q));j<=Math.min(gh-1,Math.ceil(b+q));j++)for(let i=Math.max(0,Math.floor(a-q));i<=Math.min(gw-1,Math.ceil(a+q));i++){const t=Math.hypot(i-a,j-b)/q;if(t<1){const v=255*(1-t*t),o=j*gw+i;if(v>G[o])G[o]=v}}}
-function fadeMask(){for(let i=0;i<G.length;i++)if(G[i])G[i]=G[i]>2?G[i]-2:0;const id=mx.getImageData(0,0,mask.width,mask.height),d=id.data;let any=0;for(let i=3;i<d.length;i+=4)if(d[i]){d[i]=d[i]>2?d[i]-2:0;any=1}if(any){mx.putImageData(id,0,0);maskDirty=true}}
-function refog(){fx.globalCompositeOperation='source-over';fx.drawImage(blurC,0,0);fx.globalCompositeOperation='destination-out';fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);maskDirty=false;
+function fadeMask(){for(let i=0;i<G.length;i++)if(G[i])G[i]=G[i]>2?G[i]-2:0;const id=mx.getImageData(0,0,mask.width,mask.height),d=id.data;let any=0;for(let i=3;i<d.length;i+=4)if(d[i]){d[i]=d[i]>200?d[i]-1:d[i]>3?d[i]-3:0;any=1}if(any){mx.putImageData(id,0,0);maskDirty=true}}
+function refog(){fx.globalCompositeOperation='source-over';fx.drawImage(blurC,0,0);fx.globalCompositeOperation='destination-out';fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);maskDirty=false;if(GL){fx.fillStyle='#000';fx.beginPath();fx.rect(0,0,CW,CH);fx.rect(GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0);fx.fill('evenodd')}
  if(0){rx.globalCompositeOperation='source-over';rx.clearRect(0,0,CW,CH);rx.drawImage(fogC,0,0);rx.globalCompositeOperation='destination-out';rx.drawImage(fogC,0,-3*S);rx.globalCompositeOperation='source-in';rx.fillStyle='rgba(235,242,255,.5)';rx.fillRect(0,0,CW,CH);rx.globalCompositeOperation='source-over'}}
 function update(f){for(let i=drops.length;i--;){const d=drops[i];
  if(d.sq!==undefined){d.sq+=f/16;d.vy=0;d.mv=false;const qq=1-Math.pow(1-Math.min(d.sq,1),3);wipe(d.x,d.y,d.r*(1+.9*qq)*1.05);if(d.sq>=1){burst(d);d.dead=1;drops.splice(i,1);continue}}else if(d.pin>0){d.pin-=f/60;if(d.g)d.r+=d.g*f*.3;d.vy=0;d.mv=false}
@@ -154,7 +158,7 @@ function update(f){for(let i=drops.length;i--;){const d=drops[i];
    if(gm>.03){d.vx+=gx*.03*U*f;const tx=-gy/gm,ty=gx/gm,dp=tx*UX+ty*UY,s=dp>.25?1:dp<-.25?-1:(d.td||(d.td=Math.random()<.5?-1:1));d.vx+=s*tx*gm*.02*U*f;d.vy+=s*ty*gm*.02*U*f}}
   d.px=d.x;d.py=d.y;d.x+=d.vx*f;d.y+=d.vy*f;const dist=Math.hypot(d.x-d.px,d.y-d.py);d.r-=dist*.0012;d.shed+=dist;line(d.px,d.py,d.x,d.y,d.r*1.1);
   if(d.shed>d.r*3.5){d.shed=0;if(d.r>3.4*U){const jj=R(-.4,.4)*d.r;mk(d.x-UX*d.r*.8-UY*jj,d.y-UY*d.r*.8+UX*jj,R(1.6,2.4)*U,{})}}
-  if(d.r<3.2*U){d.mv=false;d.vy=0;d.g=0}if(d.y-d.r>CH||d.y+d.r<0||d.x+d.r<0||d.x-d.r>CW){d.dead=1;drops.splice(i,1);continue}}
+  if(d.r<3.2*U){d.mv=false;d.vy=0;d.g=0}if(d.y-d.r>GB.y1||d.y+d.r<GB.y0||d.x+d.r<GB.x0||d.x-d.r>GB.x1){d.dead=1;drops.splice(i,1);continue}}
  if(d.act>0)d.act-=f}}
 function merge(f){const n=drops.length;
  for(let i=0;i<n;i++){const a=drops[i];if(a.dead||a.sq!==undefined||a.ab)continue;for(let j=i+1;j<n;j++){const b=drops[j];if(b.dead||b.sq!==undefined||b.ab)continue;const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r;if(dx*dx+dy*dy<rr*rr*.9){if(a.r>=b.r){b.ab=a;b.r0=b.r}else{a.ab=b;a.r0=a.r;break}}}}
@@ -181,10 +185,10 @@ let SCAP=1.5,qd=0,qf=0,qt=0;
 let last=performance.now(),acc=0,fa=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000),f=dt*60;last=now;if(!qd){qf++;qt+=dt;if(qt>4){qd=1;if(qf/qt<35&&SCAP>1){SCAP=1;build()}}}
  const tg2=st.tilt==='on'&&hasTilt?tilt:{x:0,y:1},ks=Math.min(1,.08*f);gs.x+=(tg2.x-gs.x)*ks;gs.y+=(tg2.y-gs.y)*ks;const mg=Math.hypot(gs.x,gs.y);if(mg>.15){UX=gs.x/mg;UY=gs.y/mg}else{UX=0;UY=1}GM=Math.min(1,Math.max(.45,mg));GX=UX*GM;GY=UY*GM;
- base.x+=(gs.x-base.x)*Math.min(1,.004*f);base.y+=(gs.y-base.y)*Math.min(1,.004*f);PX=Math.max(-CW*.025,Math.min(CW*.025,-(gs.x-base.x)*CW*.06));PY=Math.max(-CH*.025,Math.min(CH*.025,-(gs.y-base.y)*CH*.06));
- acc+=RAINS.find(x=>x.id===st.rain).rate*dt;while(acc>1){acc--;const big=Math.random()<.25;mk(R(0,CW),R(0,CH),(big?R(4.5,6.5):R(2,3.6))*U,{g:R(.003,.009)*U})}
+ base.x+=(gs.x-base.x)*Math.min(1,.004*f);base.y+=(gs.y-base.y)*Math.min(1,.004*f);PX=Math.max(-CW*.025,Math.min(CW*.025,-(gs.x-base.x)*CW*.06));PY=Math.max(-CH*.025,Math.min(CH*.025,-(gs.y-base.y)*CH*.06));if(GL){PX=0;PY=0}
+ acc+=RAINS.find(x=>x.id===st.rain).rate*dt;while(acc>1){acc--;const big=Math.random()<.25;mk(R(GB.x0,GB.x1),R(GB.y0,GB.y1),(big?R(4.5,6.5):R(2,3.6))*U,{g:R(.003,.009)*U})}
  update(f);merge(f);if(drops.length>MAXD)trim();fa+=dt;if(fa>.13){fa=0;fadeMask()}if(maskDirty)refog();
- cx.drawImage(sharp,-PX-CW*.025,-PY-CH*.025,CW*1.05,CH*1.05);cx.globalAlpha=st.fog;cx.drawImage(fogC,0,0);cx.globalAlpha=1;drawDrops();if(snapA>0){cx.globalAlpha=snapA;cx.drawImage(snap,0,0);cx.globalAlpha=1;snapA=Math.max(0,snapA-dt/1.4)}
+ cx.drawImage(sharp,-PX-CW*.025,-PY-CH*.025,CW*1.05,CH*1.05);cx.globalAlpha=Math.min(1,st.fog*1.12+.06);cx.drawImage(fogC,0,0);cx.globalAlpha=1;if(GL){cx.save();cx.beginPath();cx.rect(GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0);cx.clip()}drawDrops();if(GL)cx.restore();if(snapA>0){cx.globalAlpha=snapA;cx.drawImage(snap,0,0);cx.globalAlpha=1;snapA=Math.max(0,snapA-dt/1.4)}
  if(flash>.02){cx.fillStyle=`rgba(190,205,255,${flash*.28})`;cx.fillRect(0,0,CW,CH);flash*=Math.pow(.9,f)}
  requestAnimationFrame(frame)}
 
@@ -322,7 +326,7 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(inn
  $('#fg').value=st.fog*100;$('#fg').oninput=e=>{st.fog=e.target.value/100};
  const T=[['景色',['#c-scene','#c-tl','#fg','#br']],['音',['#c-rain','#c-bgm','#vr']],['時計・タイマー',['#c-tm','#c-ck','#ts']]],tabs=document.createElement('div'),foot=$('.btns');tabs.className='tabs';m.prepend(tabs);m.prepend(g);
  T.forEach(([n,ids],i)=>{const p=document.createElement('div');p.className='panel'+(i?'':' on');ids.forEach(q=>p.append($(q).closest('.row')));m.insertBefore(p,foot);const b=document.createElement('button');b.textContent=n;if(!i)b.className='on';b.onclick=()=>{[...tabs.children].forEach((x,j)=>x.classList.toggle('on',j===i));[...m.querySelectorAll('.panel')].forEach((x,j)=>x.classList.toggle('on',j===i))};tabs.append(b)});
- const tt=document.createElement('div');tt.id='ttl';tt.textContent='すいてき.';document.body.append(tt);
+ 
  const rngP=()=>document.querySelectorAll('input[type=range]').forEach(r=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%'));document.addEventListener('input',rngP);setInterval(rngP,1000);rngP()})();
-build();schedThunder();setTimeout(()=>$('#hint').classList.add('gone'),14000);requestAnimationFrame(frame);
+build();schedThunder();requestAnimationFrame(frame);
 </script></body></html>
