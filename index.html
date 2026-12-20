@@ -65,7 +65,7 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0 0}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="tm"></div>
-<div id="pay"><div class="card"><h3>プレミアム</h3><p>すべての窓・雨音・BGMが<br>いつでも選べるようになります。</p><p style="font-size:12px;color:var(--mute)">窓 5種／雨音 4種／BGM 4種<br>一度のお支払いで、ずっと使えます。</p><div class="price" id="price">買い切り　¥ ---</div><div class="btn2"><button class="chip buy" id="buy">購入する</button><button class="chip" id="rstr">購入を復元</button><button class="chip" id="payx">閉じる</button></div></div></div>
+<div id="pay"><div class="card"><h3>プレミアム</h3><p>すべての窓・雨音・BGMが<br>いつでも選べるようになります。</p><p style="font-size:12px;color:var(--mute)">窓 6種／雨音 4種／BGM 4種<br>一度のお支払いで、ずっと使えます。</p><div class="price" id="price">買い切り　¥ ---</div><div class="btn2"><button class="chip buy" id="buy">購入する</button><button class="chip" id="rstr">購入を復元</button><button class="chip" id="payx">閉じる</button></div></div></div>
 <button id="mb" aria-label="設定">···</button>
 <div id="hint"><h1>すいてき</h1><p>日常に一滴の休息を</p><small>タップして始める</small></div>
 <div id="menu">
@@ -73,6 +73,7 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0 0}
  <div class="row"><h4>雨音</h4><div class="chips" id="c-rain"></div></div>
  <div class="row"><h4>BGM</h4><div class="chips" id="c-bgm"></div></div>
  <div class="row"><h4>傾き</h4><div class="chips" id="c-tl"></div></div>
+ <div class="row"><h4>省電力</h4><div class="chips" id="c-eco"></div></div>
  <div class="row"><h4>タイマー</h4><div class="chips" id="c-tm"></div></div>
  <div class="row"><h4>時計</h4><div class="chips" id="c-ck"></div></div>
  <div class="row sl"><label style="grid-column:1/3">数字の大きさ<input type="range" id="ts" min="60" max="600" value="100"></label></div>
@@ -89,7 +90,7 @@ const RAINS=[
  {id:'normal',name:'普通の雨',rate:2.2,hp:500,lp:4200,g:.3,tick:20},
  {id:'heavy',name:'強い雨',rate:5,hp:250,lp:3600,g:.5,low:1},
  {id:'storm',name:'雷雨',rate:5,hp:250,lp:3400,g:.5,low:1,thunder:1}];
-const st={scene:'city',rain:'normal',bgm:'lofi',vr:.7,vb:.5,br:1,fog:.7,clock:'off',tilt:'on',on:true};
+const st={scene:'city',rain:'normal',bgm:'lofi',vr:.7,vb:.5,br:1,fog:.7,eco:'off',clock:'off',tilt:'on',on:true};
 const $=s=>document.querySelector(s),R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 
 /* ================= 背景シーン（手続き生成。画像に差し替え可） ================= */
@@ -119,10 +120,11 @@ const SCENES=[
  c.globalCompositeOperation='source-over';const g=c.createLinearGradient(0,hz,0,h);g.addColorStop(0,'rgba(6,8,14,.4)');g.addColorStop(1,'rgba(4,5,9,.9)');c.fillStyle=g;c.fillRect(0,hz,w,h);
  c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=w*.004;for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(w*.5,hz);c.lineTo(w*(.5+i*.5),h);c.stroke()}}}];
 
-const IMGS={"city": "assets/city.jpg", "forest": "assets/forest.jpg", "cafe": "assets/cafe.jpg"},SIMG={};
+const IMGS={"city": "assets/city.jpg", "forest": "assets/forest.jpg", "cafe": "assets/cafe.jpg", "morning": "assets/morning.jpg", "car": "assets/car.jpg", "train": "assets/train.jpg"},SIMG={};
 function cover(c,im,w,h){const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;c.imageSmoothingQuality='high';c.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh)}
-SCENES.find(s=>s.id==='cafe').glass=[.126,.134,.876,.725];
-SCENES.forEach(s=>{if(!IMGS[s.id])return;const f0=s.f;s.f=(c,w,h,r)=>{const im=SIMG[s.id];if(im){cover(c,im,w,h);if(s.glass){const k=Math.max(w/im.width,h/im.height),ox=(w-im.width*k)/2,oy=(h-im.height*k)/2,g=s.glass,X=n=>(ox+n*im.width*k)*1.05-w*.025,Y=n=>(oy+n*im.height*k)*1.05-h*.025;GL={x0:Math.max(0,X(g[0])),y0:Math.max(0,Y(g[1])),x1:Math.min(w,X(g[2])),y1:Math.min(h,Y(g[3]))}}}else f0(c,w,h,r)};const im=new Image();im.onload=()=>{SIMG[s.id]=im;if(st.scene===s.id&&sharp)buildScene(1)};im.src=IMGS[s.id]});
+SCENES.push({id:'train',name:'電車の窓',f:SCENES.find(x=>x.id==='car').f});
+const GLS={cafe:[.126,.134,.876,.725],morning:[.114,.160,.889,.853],train:[.103,.119,.902,.854,.09]};SCENES.forEach(s=>{if(GLS[s.id])s.glass=GLS[s.id]});
+SCENES.forEach(s=>{if(!IMGS[s.id])return;const f0=s.f;s.f=(c,w,h,r)=>{const im=SIMG[s.id];if(im){cover(c,im,w,h);if(s.glass){const k=Math.max(w/im.width,h/im.height),ox=(w-im.width*k)/2,oy=(h-im.height*k)/2,g=s.glass,X=n=>(ox+n*im.width*k)*1.05-w*.025,Y=n=>(oy+n*im.height*k)*1.05-h*.025;GL={x0:Math.max(0,X(g[0])),y0:Math.max(0,Y(g[1])),x1:Math.min(w,X(g[2])),y1:Math.min(h,Y(g[3])),r:(g[4]||0)*im.width*k*1.05}}}else f0(c,w,h,r)};const im=new Image();im.onload=()=>{SIMG[s.id]=im;if(st.scene===s.id&&sharp)buildScene(1)};im.src=IMGS[s.id]});
 /* ================= 窓ガラス（曇り・水滴・指） ================= */
 const cv=$('#cv'),cx=cv.getContext('2d',{alpha:false});
 let W,H,S,U,CW,CH,sharp,blurC,fogC,fx,mask,mx,spr,drops=[],maskDirty=true,flash=0;const MS=.6,MAXD=200;
@@ -133,6 +135,7 @@ function mkSprite(){const n=128,c=cnv(n,n),g=c.getContext('2d'),m=n/2,rr=n*.37;c
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=n*.02;g.beginPath();g.arc(m,m,rr*.88,.2,1.4);g.stroke();return c}
 let snap,snapA=0,ringC,rx,rfc=0;
 let GL=null,GB={x0:0,y0:0,x1:1,y1:1};
+function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function fitDrops(){const b=GB;drops=drops.filter(d=>d.x>=b.x0&&d.x<=b.x1&&d.y>=b.y0&&d.y<=b.y1);const want=Math.round(90*Math.min(1,(b.x1-b.x0)*(b.y1-b.y0)/(CW*CH)+.15));while(drops.length<want)mk(R(b.x0,b.x1),R(b.y0,b.y1),Math.pow(Math.random(),1.8)*7*U+2*U,{g:Math.random()<.5?R(.002,.007)*U:0})}
 function buildScene(fd){if(fd&&sharp){snap=cnv(CW,CH);snap.getContext('2d').drawImage(cv,0,0);snapA=1}const sc=SCENES.find(x=>x.id===st.scene);sharp=cnv(CW,CH);GL=null;sc.f(sharp.getContext('2d'),CW,CH,seeded(sc.id.charCodeAt(0)*131+sc.id.length));GB=GL||{x0:0,y0:0,x1:CW,y1:CH};fitDrops();
  const t1=cnv(Math.max(8,CW>>4),Math.max(8,CH>>4)),t2=cnv(CW>>2,CH>>2);let c=t1.getContext('2d');c.drawImage(sharp,0,0,t1.width,t1.height);t2.getContext('2d').drawImage(t1,0,0,t2.width,t2.height);
@@ -148,7 +151,7 @@ const gi=(i,j)=>{i=Math.round(i);j=Math.round(j);return i<0||j<0||i>=gw||j>=gh?0
 const gv=(x,y)=>gi(x*GS,y*GS)/255;
 function stamp(x,y,r){const a=x*GS,b=y*GS,q=r*GS;for(let j=Math.max(0,Math.floor(b-q));j<=Math.min(gh-1,Math.ceil(b+q));j++)for(let i=Math.max(0,Math.floor(a-q));i<=Math.min(gw-1,Math.ceil(a+q));i++){const t=Math.hypot(i-a,j-b)/q;if(t<1){const v=255*(1-t*t),o=j*gw+i;if(v>G[o])G[o]=v}}}
 function fadeMask(){for(let i=0;i<G.length;i++)if(G[i])G[i]=G[i]>2?G[i]-2:0;const id=mx.getImageData(0,0,mask.width,mask.height),d=id.data;let any=0;for(let i=3;i<d.length;i+=4)if(d[i]){d[i]=d[i]>200?d[i]-1:d[i]>3?d[i]-3:0;any=1}if(any){mx.putImageData(id,0,0);maskDirty=true}}
-function refog(){fx.globalCompositeOperation='source-over';fx.drawImage(blurC,0,0);fx.globalCompositeOperation='destination-out';fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);maskDirty=false;if(GL){fx.fillStyle='#000';fx.beginPath();fx.rect(0,0,CW,CH);fx.rect(GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0);fx.fill('evenodd')}
+function refog(){fx.globalCompositeOperation='source-over';fx.drawImage(blurC,0,0);fx.globalCompositeOperation='destination-out';fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);maskDirty=false;if(GL){fx.fillStyle='#000';fx.beginPath();fx.rect(0,0,CW,CH);rr(fx,GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0,GL.r||0);fx.fill('evenodd')}
  if(0){rx.globalCompositeOperation='source-over';rx.clearRect(0,0,CW,CH);rx.drawImage(fogC,0,0);rx.globalCompositeOperation='destination-out';rx.drawImage(fogC,0,-3*S);rx.globalCompositeOperation='source-in';rx.fillStyle='rgba(235,242,255,.5)';rx.fillRect(0,0,CW,CH);rx.globalCompositeOperation='source-over'}}
 function update(f){for(let i=drops.length;i--;){const d=drops[i];
  if(d.sq!==undefined){d.sq+=f/16;d.vy=0;d.mv=false;const qq=1-Math.pow(1-Math.min(d.sq,1),3);wipe(d.x,d.y,d.r*(1+.9*qq)*1.05);if(d.sq>=1){burst(d);d.dead=1;drops.splice(i,1);continue}}else if(d.pin>0){d.pin-=f/60;if(d.g)d.r+=d.g*f*.3;d.vy=0;d.mv=false}
@@ -169,7 +172,7 @@ function merge(f){const n=drops.length;
 function merge_old(){for(const a of drops){if(a.dead||a.sq!==undefined||!(a.mv||a.act>0))continue;for(const b of drops){if(b===a||b.dead||b.sq!==undefined)continue;const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r;
  if(dx*dx+dy*dy<rr*rr*.5){const A=a.r>=b.r?a:b,B=A===a?b:a,m=A.r*A.r+B.r*B.r;A.x+=(B.x-A.x)*B.r*B.r/m;A.y+=(B.y-A.y)*B.r*B.r/m;A.r=Math.sqrt(m);
   if(B.mv){A.mv=true;A.vy=Math.max(A.vy,B.vy);A.vx=(A.vx+B.vx)/2}else if(A.mv)A.vy+=.05*U;if(A.r>5.5*U&&!A.mv){A.mv=true;A.vy=.1*U}if(B.pin>0)A.pin=Math.max(A.pin||0,B.pin);B.dead=1;if(B===a)break}}}drops=drops.filter(d=>!d.dead)}
-function trim(){while(drops.length>MAXD){let k=-1,m=1e9;drops.forEach((d,i)=>{if(!d.mv&&d.r<m){m=d.r;k=i}});if(k<0)break;drops[k].dead=1;drops.splice(k,1)}}
+function trim(){while(drops.length>maxd()){let k=-1,m=1e9;drops.forEach((d,i)=>{if(!d.mv&&d.r<m){m=d.r;k=i}});if(k<0)break;drops[k].dead=1;drops.splice(k,1)}}
 function dropPath(d,tl){cx.beginPath();if(tl>1){const r=d.r;cx.arc(0,0,r,Math.PI,0,true);cx.bezierCurveTo(r,-tl*.45,r*.35,-tl*.8,0,-tl);cx.bezierCurveTo(-r*.35,-tl*.8,-r,-tl*.45,-r,0)}else cx.arc(0,0,d.r,0,7)}
 function neck(B,A){const dx=A.x-B.x,dy=A.y-B.y,L=Math.hypot(dx,dy),w=B.r*.8;if(L<1||w<.6*U)return;const th=Math.atan2(dy,dx),P=Math.PI,mx_=(A.x+B.x)/2,my_=(A.y+B.y)/2,Q=(L/2+w)*1.8;
  cx.save();cx.beginPath();cx.arc(B.x,B.y,w,th+P/2,th+P*1.5);cx.arc(A.x,A.y,w,th-P/2,th+P/2);cx.closePath();cx.clip();cx.translate(mx_,my_);cx.rotate(P);cx.drawImage(sharp,mx_-Q,my_-Q,2*Q,2*Q,-Q/1.8,-Q/1.8,2*Q/1.8,2*Q/1.8);cx.restore()}
@@ -183,12 +186,15 @@ function onOri(e){if(e.beta==null||e.gamma==null)return;const b=e.beta*Math.PI/1
 function tiltInit(){if(st.tilt!=='on'||tiltOn)return;tiltOn=1;try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')addEventListener('deviceorientation',onOri)}).catch(()=>{});else addEventListener('deviceorientation',onOri)}catch(_){}}
 let SCAP=1.5,qd=0,qf=0,qt=0;
 let last=performance.now(),acc=0,fa=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000),f=dt*60;last=now;if(!qd){qf++;qt+=dt;if(qt>4){qd=1;if(qf/qt<35&&SCAP>1){SCAP=1;build()}}}
+const maxd=()=>st.eco==='on'?110:MAXD;
+let lastAct=0,pPX=0,pPY=0;['pointerdown','pointermove'].forEach(t=>cv.addEventListener(t,()=>{lastAct=performance.now()}));
+function isBusy(now){if(now<5000||now-lastAct<1500||maskDirty||snapA>0||flash>.02||Math.abs(PX-pPX)+Math.abs(PY-pPY)>.5)return true;for(const d of drops)if(d.mv||d.ab||d.sq!==undefined||d.act>0)return true;return false}
+function frame(now){const eco=st.eco==='on',busy=isBusy(now),gap=eco?(busy?1/30:1/10):(busy?0:1/15);if((now-last)/1000<gap-.004){requestAnimationFrame(frame);return}pPX=PX;pPY=PY;const dt=Math.min(.08,(now-last)/1000),f=dt*60;last=now;if(!qd&&gap===0){qf++;qt+=dt;if(qt>4){qd=1;if(qf/qt<35&&SCAP>1){SCAP=1;build()}}}
  const tg2=st.tilt==='on'&&hasTilt?tilt:{x:0,y:1},ks=Math.min(1,.08*f);gs.x+=(tg2.x-gs.x)*ks;gs.y+=(tg2.y-gs.y)*ks;const mg=Math.hypot(gs.x,gs.y);if(mg>.15){UX=gs.x/mg;UY=gs.y/mg}else{UX=0;UY=1}GM=Math.min(1,Math.max(.45,mg));GX=UX*GM;GY=UY*GM;
  base.x+=(gs.x-base.x)*Math.min(1,.004*f);base.y+=(gs.y-base.y)*Math.min(1,.004*f);PX=Math.max(-CW*.025,Math.min(CW*.025,-(gs.x-base.x)*CW*.06));PY=Math.max(-CH*.025,Math.min(CH*.025,-(gs.y-base.y)*CH*.06));if(GL){PX=0;PY=0}
- acc+=RAINS.find(x=>x.id===st.rain).rate*dt;while(acc>1){acc--;const big=Math.random()<.25;mk(R(GB.x0,GB.x1),R(GB.y0,GB.y1),(big?R(4.5,6.5):R(2,3.6))*U,{g:R(.003,.009)*U})}
- update(f);merge(f);if(drops.length>MAXD)trim();fa+=dt;if(fa>.13){fa=0;fadeMask()}if(maskDirty)refog();
- cx.drawImage(sharp,-PX-CW*.025,-PY-CH*.025,CW*1.05,CH*1.05);cx.globalAlpha=Math.min(1,st.fog*1.12+.06);cx.drawImage(fogC,0,0);cx.globalAlpha=1;if(GL){cx.save();cx.beginPath();cx.rect(GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0);cx.clip()}drawDrops();if(GL)cx.restore();if(snapA>0){cx.globalAlpha=snapA;cx.drawImage(snap,0,0);cx.globalAlpha=1;snapA=Math.max(0,snapA-dt/1.4)}
+ acc+=RAINS.find(x=>x.id===st.rain).rate*dt*(eco?.6:1);while(acc>1){acc--;const big=Math.random()<.25;mk(R(GB.x0,GB.x1),R(GB.y0,GB.y1),(big?R(4.5,6.5):R(2,3.6))*U,{g:R(.003,.009)*U})}
+ update(f);merge(f);if(drops.length>maxd())trim();fa+=dt;if(fa>.13){fa=0;fadeMask()}if(maskDirty)refog();
+ cx.drawImage(sharp,-PX-CW*.025,-PY-CH*.025,CW*1.05,CH*1.05);cx.globalAlpha=Math.min(1,st.fog*1.12+.06);cx.drawImage(fogC,0,0);cx.globalAlpha=1;if(GL){cx.save();cx.beginPath();rr(cx,GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0,GL.r||0);cx.clip()}drawDrops();if(GL)cx.restore();if(snapA>0){cx.globalAlpha=snapA;cx.drawImage(snap,0,0);cx.globalAlpha=1;snapA=Math.max(0,snapA-dt/1.4)}
  if(flash>.02){cx.fillStyle=`rgba(190,205,255,${flash*.28})`;cx.fillRect(0,0,CW,CH);flash*=Math.pow(.9,f)}
  requestAnimationFrame(frame)}
 
@@ -258,7 +264,7 @@ const menu=$('#menu');let mt;
 function showMenu(on){menu.classList.toggle('on',on);clearTimeout(mt);if(on)mt=setTimeout(()=>showMenu(false),9000)}
 menu.addEventListener('click',()=>showMenu(true));menu.addEventListener('input',()=>showMenu(true));
 function chips(id,list,key,fn){const el=$(id);list.forEach(o=>{const b=document.createElement('button');b.className='chip'+(o.id===st[key]?' on':'');const lk=FREE[key]&&!FREE[key].includes(o.id);b.innerHTML=o.name+(lk?LOCK:'');if(lk)b.classList.add('locked');b.onclick=()=>{if(lk&&!isPro()){showPay();return}st[key]=o.id;[...el.children].forEach(x=>x.classList.toggle('on',x===b));fn()};el.append(b)})}
-try{const v=JSON.parse(localStorage.getItem('suiteki.st')||'{}');if(SCENES.some(x=>x.id===v.scene))st.scene=v.scene;if(RAINS.some(x=>x.id===v.rain))st.rain=v.rain;if(TRACKS.some(x=>x.id===v.bgm))st.bgm=v.bgm;for(const k of['vr','vb'])if(v[k]>=0&&v[k]<=1)st[k]=v[k];if(v.br>=.4&&v.br<=2.2)st.br=v.br;if(v.clock==='on'||v.clock==='off')st.clock=v.clock;if(v.tilt==='on'||v.tilt==='off')st.tilt=v.tilt;if(v.fog>=.2&&v.fog<=1)st.fog=v.fog;if(typeof v.on==='boolean')st.on=v.on}catch(_){}
+try{const v=JSON.parse(localStorage.getItem('suiteki.st')||'{}');if(SCENES.some(x=>x.id===v.scene))st.scene=v.scene;if(RAINS.some(x=>x.id===v.rain))st.rain=v.rain;if(TRACKS.some(x=>x.id===v.bgm))st.bgm=v.bgm;for(const k of['vr','vb'])if(v[k]>=0&&v[k]<=1)st[k]=v[k];if(v.br>=.4&&v.br<=2.2)st.br=v.br;if(v.clock==='on'||v.clock==='off')st.clock=v.clock;if(v.tilt==='on'||v.tilt==='off')st.tilt=v.tilt;if(v.fog>=.2&&v.fog<=1)st.fog=v.fog;if(v.eco==='on'||v.eco==='off')st.eco=v.eco;if(typeof v.on==='boolean')st.on=v.on}catch(_){}
 $('#snd').textContent=st.on?'音 ON':'音 OFF';/* 無料版とプレミアム：無料で選べるものをここで決める。実際の課金はアプリ側が window.suitekiBuy / suitekiRestore を用意して繋ぐ */
 const FREE={scene:['city','forest'],rain:['light','normal'],bgm:['none','lofi','piano']},FD={scene:'city',rain:'normal',bgm:'lofi'},TEST_UNLOCK=true;
 const LOCK='<svg class="lk" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -272,10 +278,11 @@ $('#buy').onclick=async()=>{try{if(typeof window.suitekiBuy==='function'){if(awa
 $('#rstr').onclick=async()=>{try{if(typeof window.suitekiRestore==='function'&&await window.suitekiRestore()){setPro(1);hidePay()}}catch(_){}};
 if(TEST_UNLOCK){$('#buy').textContent='購入する（テスト：押すと解除）';const tb=document.createElement('button');tb.className='chip';tb.textContent='ロック切替（テスト）';tb.onclick=()=>setPro(!isPro());document.querySelector('.btns').append(tb)}
 $('#br').value=st.br*100;
-setInterval(()=>{try{localStorage.setItem('suiteki.st',JSON.stringify(st))}catch(_){}},1500);
+let ls='';setInterval(()=>{try{const j=JSON.stringify(st);if(j!==ls){ls=j;localStorage.setItem('suiteki.st',j)}}catch(_){}},1500);
 let wl=null;async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(_){}}
 document.addEventListener('visibilitychange',wake);
 chips('#c-scene',SCENES,'scene',()=>buildScene(1));chips('#c-rain',RAINS,'rain',()=>{setRain();schedThunder()});chips('#c-bgm',TRACKS,'bgm',setBgm);chips('#c-tl',[{id:'on',name:'オン'},{id:'off',name:'オフ'}],'tilt',()=>tiltInit());
+const ecoApply=()=>{SCAP=st.eco==='on'?1:1.5;qd=1;build()};chips('#c-eco',[{id:'off',name:'オフ'},{id:'on',name:'オン'}],'eco',ecoApply);
 $('#vr').value=st.vr*100;$('#vb').value=st.vb*100;
 $('#vr').oninput=e=>{st.vr=e.target.value/100;vol()};$('#vb').oninput=e=>{st.vb=e.target.value/100;vol()};
 $('#snd').onclick=e=>{st.on=!st.on;e.target.textContent=st.on?'音 ON':'音 OFF';startAudio();vol()};
@@ -302,7 +309,7 @@ tmEl.addEventListener('pointerdown',e=>{tmEl.setPointerCapture(e.pointerId);cons
 tmEl.addEventListener('pointermove',e=>{if(!tdrag||tdrag.id!==e.pointerId)return;if(!tdrag.on){if(Math.hypot(e.clientX-tdrag.x0,e.clientY-tdrag.y0)>10){clearTimeout(tdrag.t);tdrag=null}return}tpos.x=(e.clientX+tdrag.dx)/innerWidth;tpos.y=(e.clientY+tdrag.dy)/innerHeight;tmPlace()});
 const tEnd=()=>{if(!tdrag)return;clearTimeout(tdrag.t);if(tdrag.on){tmEl.classList.remove('drag');try{localStorage.setItem('suiteki.tm',JSON.stringify(tpos))}catch(_){}}tdrag=null};
 tmEl.addEventListener('pointerup',tEnd);tmEl.addEventListener('pointercancel',tEnd);
-addEventListener('resize',()=>{tmFit();tmPlace()});setInterval(()=>{if(!tdrag){tmFit();tmPlace()}},1000);tmPlace();
+addEventListener('resize',()=>{tmFit();tmPlace()});setInterval(()=>{if(!tdrag&&tmEl.classList.contains('on')){tmFit();tmPlace()}},1000);tmPlace();
 {const b=document.createElement('button');b.className='chip';b.textContent='デフォルト';b.onclick=()=>{tpos={x:.5,y:.19};try{localStorage.removeItem('suiteki.tm')}catch(_){}tmPlace()};$('#c-ck').append(b)}
 const tmc=$('#c-tm'),mkc=(t,fn)=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>fn(b);tmc.append(b);return b};
 function tmStart(m){if(!AC)initAudio();AC.resume();tm.left=m*60;tm.run=true;tm.done=false;tm.end=performance.now()+tm.left*1000;pb.textContent='一時停止';tmShow()}
@@ -324,9 +331,9 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(inn
 (function(){const m=$('#menu'),g=document.createElement('div');g.className='grab';
  const fg=document.createElement('div');fg.className='row sl';fg.innerHTML='<label style="grid-column:1/3">曇り具合<input type="range" id="fg" min="20" max="100"></label>';$('#br').closest('.row').before(fg);
  $('#fg').value=st.fog*100;$('#fg').oninput=e=>{st.fog=e.target.value/100};
- const T=[['景色',['#c-scene','#c-tl','#fg','#br']],['音',['#c-rain','#c-bgm','#vr']],['時計・タイマー',['#c-tm','#c-ck','#ts']]],tabs=document.createElement('div'),foot=$('.btns');tabs.className='tabs';m.prepend(tabs);m.prepend(g);
+ const T=[['景色',['#c-scene','#c-tl','#c-eco','#fg','#br']],['音',['#c-rain','#c-bgm','#vr']],['時計・タイマー',['#c-tm','#c-ck','#ts']]],tabs=document.createElement('div'),foot=$('.btns');tabs.className='tabs';m.prepend(tabs);m.prepend(g);
  T.forEach(([n,ids],i)=>{const p=document.createElement('div');p.className='panel'+(i?'':' on');ids.forEach(q=>p.append($(q).closest('.row')));m.insertBefore(p,foot);const b=document.createElement('button');b.textContent=n;if(!i)b.className='on';b.onclick=()=>{[...tabs.children].forEach((x,j)=>x.classList.toggle('on',j===i));[...m.querySelectorAll('.panel')].forEach((x,j)=>x.classList.toggle('on',j===i))};tabs.append(b)});
  
  const rngP=()=>document.querySelectorAll('input[type=range]').forEach(r=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%'));document.addEventListener('input',rngP);setInterval(rngP,1000);rngP()})();
-build();schedThunder();requestAnimationFrame(frame);
+if(st.eco==='on')SCAP=1;build();schedThunder();requestAnimationFrame(frame);
 </script></body></html>
