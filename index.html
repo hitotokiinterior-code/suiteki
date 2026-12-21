@@ -18,10 +18,10 @@ html,body{height:100%;margin:0;background:#070b14;overflow:hidden;touch-action:n
 #hint small{animation:hp 2.6s ease-in-out infinite}@keyframes hp{50%{opacity:.35}}
 #menu{max-height:86vh;overflow-y:auto;touch-action:pan-y}
 #tm{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:400 44px/1 "Share Tech Mono",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#dfe8f3;text-shadow:0 0 14px rgba(160,190,230,.55),0 2px 18px rgba(0,0,0,.6);opacity:0;transition:opacity 1.2s;pointer-events:none;font-variant-numeric:tabular-nums}
-#tm.on{opacity:.8}#tm.pause{opacity:.45}
-#tm{display:flex;align-items:center;gap:5px;transform:translateX(-50%) skewX(-6deg);text-shadow:none;filter:drop-shadow(0 0 7px rgba(160,190,230,.6)) drop-shadow(0 2px 14px rgba(0,0,0,.6))}
+#tm.on{opacity:.97}#tm.pause{opacity:.6}
+#tm{display:flex;align-items:center;gap:5px;transform:translateX(-50%) skewX(-6deg);text-shadow:none;filter:drop-shadow(0 0 2px rgba(0,0,0,.9)) drop-shadow(0 0 8px rgba(170,200,240,.7)) drop-shadow(0 3px 16px rgba(0,0,0,.75))}
 #tm .dg,#tm .co{height:calc(44px*var(--k,1));display:block}#tm .dg{width:calc(26px*var(--k,1))}#tm .co{width:calc(8px*var(--k,1))}
-#tm .on{fill:#e4ecf6}#tm .off{fill:rgba(228,236,246,.07)}
+#tm .on{fill:#fff}#tm .off{fill:rgba(228,236,246,.07)}
 #tm{top:14%;transform:translate(-50%,-50%) skewX(-6deg);transition:opacity 1.2s,transform .25s;touch-action:none}
 #tm.on{pointer-events:auto}#tm.drag{opacity:1;transform:translate(-50%,-50%) skewX(-6deg) scale(1.08)}
 #mb{right:calc(14px + env(safe-area-inset-right,0px))}
@@ -44,6 +44,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #ttl{position:fixed;top:calc(env(safe-area-inset-top,0px) + 23px);left:50%;transform:translateX(-50%);font-size:20px;line-height:22px;font-weight:400;letter-spacing:.2em;color:#e4ecf6;opacity:.85;text-shadow:0 2px 14px rgba(0,0,0,.6);pointer-events:none;z-index:2}
 #mb{opacity:.9;background:rgba(20,28,44,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:18px;z-index:2}
 #tm .off{fill:rgba(228,236,246,.15)}
+#tm::before{content:'';position:absolute;inset:-20px -34px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));z-index:-1;pointer-events:none}
 @media (orientation:landscape) and (max-height:560px){#menu{display:block}.panel.on{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:start}.grab{margin:-4px auto 8px}.tabs{margin-bottom:10px}}
 @media (orientation:landscape) and (max-height:560px){
  #menu{width:min(100%,780px);max-height:90vh;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:start;padding:14px calc(22px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(22px + env(safe-area-inset-left,0px));border-radius:18px 18px 0 0}
@@ -76,6 +77,8 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0 0}
  <div class="row"><h4>省電力</h4><div class="chips" id="c-eco"></div></div>
  <div class="row"><h4>タイマー</h4><div class="chips" id="c-tm"></div></div>
  <div class="row"><h4>時計</h4><div class="chips" id="c-ck"></div></div>
+ <div class="row"><h4>ダークモード（時計以外を暗く）</h4><div class="chips" id="c-dm"></div></div>
+ <div class="row sl"><label style="grid-column:1/3">暗さ<input type="range" id="dmv" min="20" max="85" value="50"></label></div>
  <div class="row sl"><label style="grid-column:1/3">数字の大きさ<input type="range" id="ts" min="60" max="600" value="100"></label></div>
  <div class="row sl"><label>雨音<input type="range" id="vr" min="0" max="100"></label><label>BGM<input type="range" id="vb" min="0" max="100"></label></div>
  <div class="row sl"><label style="grid-column:1/3">線の太さ<input type="range" id="br" min="40" max="220" value="100"></label></div>
@@ -90,7 +93,7 @@ const RAINS=[
  {id:'normal',name:'普通の雨',rate:2.2,hp:500,lp:4200,g:.3,tick:20},
  {id:'heavy',name:'強い雨',rate:5,hp:250,lp:3600,g:.5,low:1},
  {id:'storm',name:'雷雨',rate:5,hp:250,lp:3400,g:.5,low:1,thunder:1}];
-const st={scene:'city',rain:'normal',bgm:'lofi',vr:.7,vb:.5,br:1,fog:.7,eco:'off',clock:'off',tilt:'on',on:true};
+const st={scene:'city',rain:'normal',bgm:'lofi',vr:.7,vb:.5,br:1,fog:.7,eco:'off',dim:'off',dimv:.5,clock:'off',tilt:'on',on:true};
 const $=s=>document.querySelector(s),R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 
 /* ================= 背景シーン（手続き生成。画像に差し替え可） ================= */
@@ -150,8 +153,8 @@ const GS=.3;let G,gw,gh;
 const gi=(i,j)=>{i=Math.round(i);j=Math.round(j);return i<0||j<0||i>=gw||j>=gh?0:G[j*gw+i]};
 const gv=(x,y)=>gi(x*GS,y*GS)/255;
 function stamp(x,y,r){const a=x*GS,b=y*GS,q=r*GS;for(let j=Math.max(0,Math.floor(b-q));j<=Math.min(gh-1,Math.ceil(b+q));j++)for(let i=Math.max(0,Math.floor(a-q));i<=Math.min(gw-1,Math.ceil(a+q));i++){const t=Math.hypot(i-a,j-b)/q;if(t<1){const v=255*(1-t*t),o=j*gw+i;if(v>G[o])G[o]=v}}}
-function fadeMask(){for(let i=0;i<G.length;i++)if(G[i])G[i]=G[i]>2?G[i]-2:0;const id=mx.getImageData(0,0,mask.width,mask.height),d=id.data;let any=0;for(let i=3;i<d.length;i+=4)if(d[i]){d[i]=d[i]>200?d[i]-1:d[i]>3?d[i]-3:0;any=1}if(any){mx.putImageData(id,0,0);maskDirty=true}}
-function refog(){fx.globalCompositeOperation='source-over';fx.drawImage(blurC,0,0);fx.globalCompositeOperation='destination-out';fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);fx.drawImage(mask,0,0,CW,CH);maskDirty=false;if(GL){fx.fillStyle='#000';fx.beginPath();fx.rect(0,0,CW,CH);rr(fx,GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0,GL.r||0);fx.fill('evenodd')}
+function fadeMask(el){el=el||.13;const q=25.5*el;for(let i=0;i<G.length;i++)if(G[i]){const t=G[i]-Math.floor(q+Math.random());G[i]=t>0?t:0}const id=mx.getImageData(0,0,mask.width,mask.height),d=id.data;let any=0;for(let i=3;i<d.length;i+=4)if(d[i]){const t=d[i]-Math.floor(q+Math.random());d[i]=t>0?t:0;any=1}if(any){mx.putImageData(id,0,0);maskDirty=true}}
+function refog(){fx.globalCompositeOperation='source-over';fx.drawImage(blurC,0,0);fx.globalCompositeOperation='destination-out';fx.drawImage(mask,0,0,CW,CH);maskDirty=false;if(GL){fx.fillStyle='#000';fx.beginPath();fx.rect(0,0,CW,CH);rr(fx,GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0,GL.r||0);fx.fill('evenodd')}
  if(0){rx.globalCompositeOperation='source-over';rx.clearRect(0,0,CW,CH);rx.drawImage(fogC,0,0);rx.globalCompositeOperation='destination-out';rx.drawImage(fogC,0,-3*S);rx.globalCompositeOperation='source-in';rx.fillStyle='rgba(235,242,255,.5)';rx.fillRect(0,0,CW,CH);rx.globalCompositeOperation='source-over'}}
 function update(f){for(let i=drops.length;i--;){const d=drops[i];
  if(d.sq!==undefined){d.sq+=f/16;d.vy=0;d.mv=false;const qq=1-Math.pow(1-Math.min(d.sq,1),3);wipe(d.x,d.y,d.r*(1+.9*qq)*1.05);if(d.sq>=1){burst(d);d.dead=1;drops.splice(i,1);continue}}else if(d.pin>0){d.pin-=f/60;if(d.g)d.r+=d.g*f*.3;d.vy=0;d.mv=false}
@@ -193,9 +196,9 @@ function frame(now){const eco=st.eco==='on',busy=isBusy(now),gap=eco?(busy?1/30:
  const tg2=st.tilt==='on'&&hasTilt?tilt:{x:0,y:1},ks=Math.min(1,.08*f);gs.x+=(tg2.x-gs.x)*ks;gs.y+=(tg2.y-gs.y)*ks;const mg=Math.hypot(gs.x,gs.y);if(mg>.15){UX=gs.x/mg;UY=gs.y/mg}else{UX=0;UY=1}GM=Math.min(1,Math.max(.45,mg));GX=UX*GM;GY=UY*GM;
  base.x+=(gs.x-base.x)*Math.min(1,.004*f);base.y+=(gs.y-base.y)*Math.min(1,.004*f);PX=Math.max(-CW*.025,Math.min(CW*.025,-(gs.x-base.x)*CW*.06));PY=Math.max(-CH*.025,Math.min(CH*.025,-(gs.y-base.y)*CH*.06));if(GL){PX=0;PY=0}
  acc+=RAINS.find(x=>x.id===st.rain).rate*dt*(eco?.6:1);while(acc>1){acc--;const big=Math.random()<.25;mk(R(GB.x0,GB.x1),R(GB.y0,GB.y1),(big?R(4.5,6.5):R(2,3.6))*U,{g:R(.003,.009)*U})}
- update(f);merge(f);if(drops.length>maxd())trim();fa+=dt;if(fa>.13){fa=0;fadeMask()}if(maskDirty)refog();
+ update(f);merge(f);if(drops.length>maxd())trim();fa+=dt;if(fa>.13){const el=fa;fa=0;fadeMask(el)}if(maskDirty)refog();
  cx.drawImage(sharp,-PX-CW*.025,-PY-CH*.025,CW*1.05,CH*1.05);cx.globalAlpha=Math.min(1,st.fog*1.12+.06);cx.drawImage(fogC,0,0);cx.globalAlpha=1;if(GL){cx.save();cx.beginPath();rr(cx,GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0,GL.r||0);cx.clip()}drawDrops();if(GL)cx.restore();if(snapA>0){cx.globalAlpha=snapA;cx.drawImage(snap,0,0);cx.globalAlpha=1;snapA=Math.max(0,snapA-dt/1.4)}
- if(flash>.02){cx.fillStyle=`rgba(190,205,255,${flash*.28})`;cx.fillRect(0,0,CW,CH);flash*=Math.pow(.9,f)}
+ if(flash>.02){cx.fillStyle=`rgba(190,205,255,${flash*.28})`;cx.fillRect(0,0,CW,CH);flash*=Math.pow(.9,f)}if(st.dim==='on'){cx.fillStyle='rgba(0,0,0,'+st.dimv+')';cx.fillRect(0,0,CW,CH)}
  requestAnimationFrame(frame)}
 
 /* ================= 指の操作 ================= */
@@ -264,7 +267,7 @@ const menu=$('#menu');let mt;
 function showMenu(on){menu.classList.toggle('on',on);clearTimeout(mt);if(on)mt=setTimeout(()=>showMenu(false),9000)}
 menu.addEventListener('click',()=>showMenu(true));menu.addEventListener('input',()=>showMenu(true));
 function chips(id,list,key,fn){const el=$(id);list.forEach(o=>{const b=document.createElement('button');b.className='chip'+(o.id===st[key]?' on':'');const lk=FREE[key]&&!FREE[key].includes(o.id);b.innerHTML=o.name+(lk?LOCK:'');if(lk)b.classList.add('locked');b.onclick=()=>{if(lk&&!isPro()){showPay();return}st[key]=o.id;[...el.children].forEach(x=>x.classList.toggle('on',x===b));fn()};el.append(b)})}
-try{const v=JSON.parse(localStorage.getItem('suiteki.st')||'{}');if(SCENES.some(x=>x.id===v.scene))st.scene=v.scene;if(RAINS.some(x=>x.id===v.rain))st.rain=v.rain;if(TRACKS.some(x=>x.id===v.bgm))st.bgm=v.bgm;for(const k of['vr','vb'])if(v[k]>=0&&v[k]<=1)st[k]=v[k];if(v.br>=.4&&v.br<=2.2)st.br=v.br;if(v.clock==='on'||v.clock==='off')st.clock=v.clock;if(v.tilt==='on'||v.tilt==='off')st.tilt=v.tilt;if(v.fog>=.2&&v.fog<=1)st.fog=v.fog;if(v.eco==='on'||v.eco==='off')st.eco=v.eco;if(typeof v.on==='boolean')st.on=v.on}catch(_){}
+try{const v=JSON.parse(localStorage.getItem('suiteki.st')||'{}');if(SCENES.some(x=>x.id===v.scene))st.scene=v.scene;if(RAINS.some(x=>x.id===v.rain))st.rain=v.rain;if(TRACKS.some(x=>x.id===v.bgm))st.bgm=v.bgm;for(const k of['vr','vb'])if(v[k]>=0&&v[k]<=1)st[k]=v[k];if(v.br>=.4&&v.br<=2.2)st.br=v.br;if(v.clock==='on'||v.clock==='off')st.clock=v.clock;if(v.tilt==='on'||v.tilt==='off')st.tilt=v.tilt;if(v.fog>=.2&&v.fog<=1)st.fog=v.fog;if(v.eco==='on'||v.eco==='off')st.eco=v.eco;if(v.dim==='on'||v.dim==='off')st.dim=v.dim;if(v.dimv>=.2&&v.dimv<=.85)st.dimv=v.dimv;if(typeof v.on==='boolean')st.on=v.on}catch(_){}
 $('#snd').textContent=st.on?'音 ON':'音 OFF';/* 無料版とプレミアム：無料で選べるものをここで決める。実際の課金はアプリ側が window.suitekiBuy / suitekiRestore を用意して繋ぐ */
 const FREE={scene:['city','forest'],rain:['light','normal'],bgm:['none','lofi','piano']},FD={scene:'city',rain:'normal',bgm:'lofi'},TEST_UNLOCK=true;
 const LOCK='<svg class="lk" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -283,6 +286,7 @@ let wl=null;async function wake(){try{if('wakeLock' in navigator&&document.visib
 document.addEventListener('visibilitychange',wake);
 chips('#c-scene',SCENES,'scene',()=>buildScene(1));chips('#c-rain',RAINS,'rain',()=>{setRain();schedThunder()});chips('#c-bgm',TRACKS,'bgm',setBgm);chips('#c-tl',[{id:'on',name:'オン'},{id:'off',name:'オフ'}],'tilt',()=>tiltInit());
 const ecoApply=()=>{SCAP=st.eco==='on'?1:1.5;qd=1;build()};chips('#c-eco',[{id:'off',name:'オフ'},{id:'on',name:'オン'}],'eco',ecoApply);
+chips('#c-dm',[{id:'off',name:'オフ'},{id:'on',name:'オン'}],'dim',()=>{});$('#dmv').value=st.dimv*100;$('#dmv').oninput=e=>{st.dimv=e.target.value/100};
 $('#vr').value=st.vr*100;$('#vb').value=st.vb*100;
 $('#vr').oninput=e=>{st.vr=e.target.value/100;vol()};$('#vb').oninput=e=>{st.vb=e.target.value/100;vol()};
 $('#snd').onclick=e=>{st.on=!st.on;e.target.textContent=st.on?'音 ON':'音 OFF';startAudio();vol()};
@@ -331,7 +335,7 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(inn
 (function(){const m=$('#menu'),g=document.createElement('div');g.className='grab';
  const fg=document.createElement('div');fg.className='row sl';fg.innerHTML='<label style="grid-column:1/3">曇り具合<input type="range" id="fg" min="20" max="100"></label>';$('#br').closest('.row').before(fg);
  $('#fg').value=st.fog*100;$('#fg').oninput=e=>{st.fog=e.target.value/100};
- const T=[['景色',['#c-scene','#c-tl','#c-eco','#fg','#br']],['音',['#c-rain','#c-bgm','#vr']],['時計・タイマー',['#c-tm','#c-ck','#ts']]],tabs=document.createElement('div'),foot=$('.btns');tabs.className='tabs';m.prepend(tabs);m.prepend(g);
+ const T=[['景色',['#c-scene','#c-tl','#c-eco','#fg','#br']],['音',['#c-rain','#c-bgm','#vr']],['時計・タイマー',['#c-tm','#c-ck','#ts','#c-dm','#dmv']]],tabs=document.createElement('div'),foot=$('.btns');tabs.className='tabs';m.prepend(tabs);m.prepend(g);
  T.forEach(([n,ids],i)=>{const p=document.createElement('div');p.className='panel'+(i?'':' on');ids.forEach(q=>p.append($(q).closest('.row')));m.insertBefore(p,foot);const b=document.createElement('button');b.textContent=n;if(!i)b.className='on';b.onclick=()=>{[...tabs.children].forEach((x,j)=>x.classList.toggle('on',j===i));[...m.querySelectorAll('.panel')].forEach((x,j)=>x.classList.toggle('on',j===i))};tabs.append(b)});
  
  const rngP=()=>document.querySelectorAll('input[type=range]').forEach(r=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%'));document.addEventListener('input',rngP);setInterval(rngP,1000);rngP()})();
