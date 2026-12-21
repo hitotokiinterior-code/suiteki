@@ -63,9 +63,17 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .sl label{font-size:12px;letter-spacing:.25em;color:var(--mute);display:block}
 input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0 0}
 .btns{display:flex;gap:8px;margin:0}
+#lg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(4,7,14,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:30}#lg.on{display:flex}
+#lg .card{width:min(100%,560px);max-height:86vh;display:flex;flex-direction:column;background:rgba(12,17,28,.94);border:1px solid var(--line);border-radius:20px;padding:20px 20px 16px}
+#lg .tt{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+#lg .body{overflow-y:auto;touch-action:pan-y;font-size:12.5px;line-height:1.9;color:#c5cfdd;letter-spacing:.03em;padding-right:4px}
+#lg .body h4{margin:14px 0 4px;color:var(--ink);font-weight:500;font-size:13px;letter-spacing:.06em}#lg .body p{margin:0 0 6px}
+#lg .x{margin-top:12px;align-self:center}
+.legal{display:flex;justify-content:center;gap:20px;margin:4px 0 0;font-size:11px;letter-spacing:.08em}.legal a{color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="tm"></div>
+<div id="lg"><div class="card"><div class="tt"><button class="chip on" id="lg-t">利用規約</button><button class="chip" id="lg-p">プライバシーポリシー</button></div><div class="body" id="lg-b"></div><button class="chip x" id="lg-x">閉じる</button></div></div>
 <div id="pay"><div class="card"><h3>プレミアム</h3><p>すべての窓・雨音・BGMが<br>いつでも選べるようになります。</p><p style="font-size:12px;color:var(--mute)">窓 6種／雨音 4種／BGM 4種<br>一度のお支払いで、ずっと使えます。</p><div class="price" id="price">買い切り　¥ ---</div><div class="btn2"><button class="chip buy" id="buy">購入する</button><button class="chip" id="rstr">購入を復元</button><button class="chip" id="payx">閉じる</button></div></div></div>
 <button id="mb" aria-label="設定">···</button>
 <div id="hint"><h1>すいてき</h1><p>日常に一滴の休息を</p><small>タップして始める</small></div>
@@ -89,10 +97,10 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0 0}
 /* ================= 設定（ここを足せば背景・音を追加／差し替え可能） ================= */
 // 雨音: url にファイルを指定すると合成音の代わりに再生されます
 const RAINS=[
- {id:'light',name:'小雨',rate:.8,hp:900,lp:5200,g:.16,tick:9},
- {id:'normal',name:'普通の雨',rate:2.2,hp:500,lp:4200,g:.3,tick:20},
- {id:'heavy',name:'強い雨',rate:5,hp:250,lp:3600,g:.5,low:1},
- {id:'storm',name:'雷雨',rate:5,hp:250,lp:3400,g:.5,low:1,thunder:1}];
+ {id:'light',name:'小雨',rate:.8,hp:900,lp:4800,g:.1,tick:6},
+ {id:'normal',name:'普通の雨',rate:2.2,hp:900,lp:5200,g:.16,tick:9},
+ {id:'heavy',name:'強い雨',rate:5,hp:500,lp:4200,g:.3,tick:20},
+ {id:'storm',name:'雷雨',rate:5,hp:500,lp:4200,g:.3,tick:20,thunder:1}];
 const st={scene:'city',rain:'normal',bgm:'lofi',vr:.7,vb:.5,br:1,fog:.7,eco:'off',dim:'off',dimv:.5,clock:'off',tilt:'on',on:true};
 const $=s=>document.querySelector(s),R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 
@@ -264,8 +272,8 @@ let thT;function schedThunder(){clearTimeout(thT);if(!RAINS.find(x=>x.id===st.ra
 
 /* ================= 設定メニュー ================= */
 const menu=$('#menu');let mt;
-function showMenu(on){menu.classList.toggle('on',on);clearTimeout(mt);if(on)mt=setTimeout(()=>showMenu(false),9000)}
-menu.addEventListener('click',()=>showMenu(true));menu.addEventListener('input',()=>showMenu(true));
+function showMenu(on){menu.classList.toggle('on',on);clearTimeout(mt);if(on)mt=setTimeout(()=>showMenu(false),25000)}
+menu.addEventListener('click',()=>showMenu(true));menu.addEventListener('input',()=>showMenu(true));menu.addEventListener('pointerdown',()=>showMenu(true));menu.addEventListener('scroll',()=>showMenu(true));
 function chips(id,list,key,fn){const el=$(id);list.forEach(o=>{const b=document.createElement('button');b.className='chip'+(o.id===st[key]?' on':'');const lk=FREE[key]&&!FREE[key].includes(o.id);b.innerHTML=o.name+(lk?LOCK:'');if(lk)b.classList.add('locked');b.onclick=()=>{if(lk&&!isPro()){showPay();return}st[key]=o.id;[...el.children].forEach(x=>x.classList.toggle('on',x===b));fn()};el.append(b)})}
 try{const v=JSON.parse(localStorage.getItem('suiteki.st')||'{}');if(SCENES.some(x=>x.id===v.scene))st.scene=v.scene;if(RAINS.some(x=>x.id===v.rain))st.rain=v.rain;if(TRACKS.some(x=>x.id===v.bgm))st.bgm=v.bgm;for(const k of['vr','vb'])if(v[k]>=0&&v[k]<=1)st[k]=v[k];if(v.br>=.4&&v.br<=2.2)st.br=v.br;if(v.clock==='on'||v.clock==='off')st.clock=v.clock;if(v.tilt==='on'||v.tilt==='off')st.tilt=v.tilt;if(v.fog>=.2&&v.fog<=1)st.fog=v.fog;if(v.eco==='on'||v.eco==='off')st.eco=v.eco;if(v.dim==='on'||v.dim==='off')st.dim=v.dim;if(v.dimv>=.2&&v.dimv<=.85)st.dimv=v.dimv;if(typeof v.on==='boolean')st.on=v.on}catch(_){}
 $('#snd').textContent=st.on?'音 ON':'音 OFF';/* 無料版とプレミアム：無料で選べるものをここで決める。実際の課金はアプリ側が window.suitekiBuy / suitekiRestore を用意して繋ぐ */
@@ -313,6 +321,13 @@ tmEl.addEventListener('pointerdown',e=>{tmEl.setPointerCapture(e.pointerId);cons
 tmEl.addEventListener('pointermove',e=>{if(!tdrag||tdrag.id!==e.pointerId)return;if(!tdrag.on){if(Math.hypot(e.clientX-tdrag.x0,e.clientY-tdrag.y0)>10){clearTimeout(tdrag.t);tdrag=null}return}tpos.x=(e.clientX+tdrag.dx)/innerWidth;tpos.y=(e.clientY+tdrag.dy)/innerHeight;tmPlace()});
 const tEnd=()=>{if(!tdrag)return;clearTimeout(tdrag.t);if(tdrag.on){tmEl.classList.remove('drag');try{localStorage.setItem('suiteki.tm',JSON.stringify(tpos))}catch(_){}}tdrag=null};
 tmEl.addEventListener('pointerup',tEnd);tmEl.addEventListener('pointercancel',tEnd);
+/* 時計：2本指でピンチして大きさを変える（PCはホイール） */
+const tpts=new Map();let tpin=null;const saveTs=()=>{try{localStorage.setItem('suiteki.ts',kUser)}catch(_){}};
+tmEl.addEventListener('pointerdown',e=>{tpts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tpts.size===2){if(tdrag){clearTimeout(tdrag.t);tdrag=null}tmEl.classList.remove('drag');const [a,b]=[...tpts.values()];tpin={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,k0:Math.min(kUser,kmax)}}});
+tmEl.addEventListener('pointermove',e=>{if(!tpts.has(e.pointerId))return;tpts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tpin&&tpts.size===2){const [a,b]=[...tpts.values()];kUser=Math.min(kmax,Math.min(6,Math.max(.6,tpin.k0*Math.hypot(a.x-b.x,a.y-b.y)/tpin.d0)));tmFit();tmPlace()}});
+const pEnd=e=>{tpts.delete(e.pointerId);if(tpin&&tpts.size<2){tpin=null;saveTs()}};
+tmEl.addEventListener('pointerup',pEnd);tmEl.addEventListener('pointercancel',pEnd);
+tmEl.addEventListener('wheel',e=>{e.preventDefault();kUser=Math.min(kmax,Math.min(6,Math.max(.6,Math.min(kUser,kmax)*(e.deltaY<0?1.08:.93))));tmFit();tmPlace();saveTs()},{passive:false});
 addEventListener('resize',()=>{tmFit();tmPlace()});setInterval(()=>{if(!tdrag&&tmEl.classList.contains('on')){tmFit();tmPlace()}},1000);tmPlace();
 {const b=document.createElement('button');b.className='chip';b.textContent='デフォルト';b.onclick=()=>{tpos={x:.5,y:.19};try{localStorage.removeItem('suiteki.tm')}catch(_){}tmPlace()};$('#c-ck').append(b)}
 const tmc=$('#c-tm'),mkc=(t,fn)=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>fn(b);tmc.append(b);return b};
@@ -339,5 +354,49 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(inn
  T.forEach(([n,ids],i)=>{const p=document.createElement('div');p.className='panel'+(i?'':' on');ids.forEach(q=>p.append($(q).closest('.row')));m.insertBefore(p,foot);const b=document.createElement('button');b.textContent=n;if(!i)b.className='on';b.onclick=()=>{[...tabs.children].forEach((x,j)=>x.classList.toggle('on',j===i));[...m.querySelectorAll('.panel')].forEach((x,j)=>x.classList.toggle('on',j===i))};tabs.append(b)});
  
  const rngP=()=>document.querySelectorAll('input[type=range]').forEach(r=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%'));document.addEventListener('input',rngP);setInterval(rngP,1000);rngP()})();
+/* 利用規約・プライバシーポリシー（運営者情報は OP を書き換える） */
+const OP={name:'【運営者名】',mail:'【連絡先メールアドレス】',date:'【施行日】'};
+const LEGAL={t:`<p>この利用規約（以下「本規約」）は、「すいてき」（以下「本アプリ」）の利用条件を定めるものです。本アプリを利用することで、本規約に同意したものとみなします。</p>
+<h4>第1条（本アプリについて）</h4>
+<p>本アプリは、雨の窓ガラスの映像と環境音・音楽で、くつろぎの時間を過ごすためのアプリです。医療・治療・睡眠の改善などの効果を保証するものではありません。</p>
+<h4>第2条（有料機能）</h4>
+<p>一部の機能（背景・雨音・BGMなど）は、有料のプレミアム（買い切り）で利用できます。購入・支払い・返金・購入の復元は、App Store（Apple）の規約と手順に従います。提供する機能の内容は、改善のため、予告なく変更することがあります。</p>
+<h4>第3条（禁止事項）</h4>
+<p>次の行為を禁止します。<br>① 法令または公序良俗に反する行為<br>② 本アプリの複製、改変、再配布、逆コンパイルなど（法令で認められる範囲を除きます）<br>③ 本アプリの動作や運営を妨げる行為<br>④ 第三者または運営者の権利を侵害する行為</p>
+<h4>第4条（権利）</h4>
+<p>本アプリのプログラム、画像、音、デザインなどに関する権利は、運営者または正当な権利者に帰属します。本規約は、これらの権利を利用者に譲渡するものではありません。</p>
+<h4>第5条（安全にご利用いただくために）</h4>
+<p>・「雷雨」では、画面が強く光ることがあります。光の刺激に敏感な方は、ご利用をお控えください。<br>・音量にご注意ください。歩行中・運転中など、周囲の音が必要なときは、使用しないでください。<br>・画面を点灯したまま使うため、電池の消費にご注意ください。</p>
+<h4>第6条（免責）</h4>
+<p>本アプリは、現状のまま提供します。端末やOSの状態により、正しく動作しない場合があります。運営者は、運営者の故意または重大な過失による場合を除き、本アプリの利用により生じた損害について責任を負いません。ただし、消費者契約法など、法令により運営者が責任を負う場合は、その定めに従います。</p>
+<h4>第7条（規約の変更）</h4>
+<p>運営者は、必要に応じて本規約を変更できます。変更後の規約は、本アプリ内または運営者が指定する場所に掲載したときから効力を生じます。</p>
+<h4>第8条（準拠法・管轄）</h4>
+<p>本規約は日本法に従います。本アプリに関して紛争が生じた場合は、法令に定めがある場合を除き、運営者の所在地を管轄する裁判所を第一審の管轄裁判所とします。</p>
+<h4>第9条（Appleについて）</h4>
+<p>本アプリが App Store で配信される場合、Apple の標準エンドユーザー使用許諾契約（Licensed Application End User License Agreement）も適用されます。Apple は、本アプリのサポートや保証の責任を負いません。</p>
+<h4>運営者・お問い合わせ</h4>
+<p>運営者：${OP.name}<br>連絡先：${OP.mail}<br>施行日：${OP.date}</p>`,p:`<p>「すいてき」（以下「本アプリ」）における、利用者の情報の取り扱いについて説明します。</p>
+<h4>1. 収集する情報</h4>
+<p>本アプリは、氏名、メールアドレス、電話番号、位置情報、連絡先、写真などの個人情報を収集しません。広告の配信や、利用状況の解析を行うためのサービスも、使用していません。</p>
+<h4>2. 端末内に保存する情報</h4>
+<p>背景、雨音、BGM、音量、時計の位置・大きさ、プレミアムの購入状態などの設定を、端末内にのみ保存します。これらは運営者のサーバーへ送信されません。</p>
+<h4>3. 使用する端末の機能</h4>
+<p>・モーションセンサー（傾き）：水滴の流れや景色の動きに使います。端末内でのみ処理し、保存・送信しません。<br>・画面を消灯させない機能、音の再生。<br>マイク、カメラ、位置情報は使用しません。</p>
+<h4>4. 購入について</h4>
+<p>プレミアムの購入は、App Store（Apple）が処理します。運営者は、クレジットカード情報などの決済情報を取得しません。</p>
+<h4>5. 外部サービス</h4>
+<p>Web版では、文字を表示するために、Google Fonts からフォントを取得します。このとき、Google に IP アドレスなどが送信される場合があります。アプリ版で、フォントを端末内に同梱した場合は、この通信は行いません。</p>
+<h4>6. 第三者への提供</h4>
+<p>収集する個人情報がないため、第三者へ提供することはありません。</p>
+<h4>7. お子様の利用</h4>
+<p>本アプリは、お子様の個人情報も収集しません。</p>
+<h4>8. 本方針の変更</h4>
+<p>必要に応じて、本方針を変更することがあります。変更後の内容は、本アプリ内または運営者が指定する場所に掲載します。</p>
+<h4>運営者・お問い合わせ</h4>
+<p>運営者：${OP.name}<br>連絡先：${OP.mail}<br>施行日：${OP.date}</p>`};
+function showLegal(k){$('#lg').classList.add('on');$('#lg-b').innerHTML=LEGAL[k];$('#lg-b').scrollTop=0;$('#lg-t').classList.toggle('on',k==='t');$('#lg-p').classList.toggle('on',k==='p')}
+$('#lg-t').onclick=()=>showLegal('t');$('#lg-p').onclick=()=>showLegal('p');$('#lg-x').onclick=()=>$('#lg').classList.remove('on');$('#lg').addEventListener('pointerdown',e=>{if(e.target.id==='lg')$('#lg').classList.remove('on')});
+{const lr=document.createElement('div');lr.className='legal';lr.innerHTML='<a data-lg="t">利用規約</a><a data-lg="p">プライバシーポリシー</a>';$('.btns').after(lr);$('#pay .card').insertAdjacentHTML('beforeend','<div class="legal" style="margin-top:14px"><a data-lg="t">利用規約</a><a data-lg="p">プライバシーポリシー</a></div>');document.querySelectorAll('[data-lg]').forEach(a=>a.onclick=()=>showLegal(a.dataset.lg))}
 if(st.eco==='on')SCAP=1;build();schedThunder();requestAnimationFrame(frame);
 </script></body></html>
