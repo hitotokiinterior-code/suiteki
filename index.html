@@ -158,14 +158,15 @@ function mkSprite(){const n=128,c=cnv(n,n),g=c.getContext('2d'),m=n/2,rr=n*.37;c
  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=n*.02;g.beginPath();g.arc(m,m,rr*.88,.2,1.4);g.stroke();return c}
 let snap,snapA=0,ringC,rx,rfc=0;
 let GL=null,GB={x0:0,y0:0,x1:1,y1:1},ZZ=1.03;
+let introOn=true,introRan=false,introT=0,introN=0,FI=0;
 function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-function fitDrops(){const b=GB;drops=drops.filter(d=>d.x>=b.x0&&d.x<=b.x1&&d.y>=b.y0&&d.y<=b.y1);const want=Math.round(90*Math.min(1,(b.x1-b.x0)*(b.y1-b.y0)/(CW*CH)+.15));while(drops.length<want)mk(R(b.x0,b.x1),R(b.y0,b.y1),Math.pow(Math.random(),1.8)*7*U+2*U,{g:Math.random()<.5?R(.002,.007)*U:0})}
+function fitDrops(){const b=GB;drops=drops.filter(d=>d.x>=b.x0&&d.x<=b.x1&&d.y>=b.y0&&d.y<=b.y1);const want=Math.round(90*Math.min(1,(b.x1-b.x0)*(b.y1-b.y0)/(CW*CH)+.15));while(drops.length<want&&!introOn)mk(R(b.x0,b.x1),R(b.y0,b.y1),Math.pow(Math.random(),1.8)*7*U+2*U,{g:Math.random()<.5?R(.002,.007)*U:0})}
 function buildScene(fd){if(fd&&sharp){snap=cnv(CW,CH);snap.getContext('2d').drawImage(cv,0,0);snapA=1}const sc=SCENES.find(x=>x.id===st.scene);sharp=cnv(CW,CH);GL=null;sc.f(sharp.getContext('2d'),CW,CH,seeded(sc.id.charCodeAt(0)*131+sc.id.length));GB=GL||{x0:0,y0:0,x1:CW,y1:CH};fitDrops();
  const t1=cnv(Math.max(8,CW>>4),Math.max(8,CH>>4)),t2=cnv(CW>>2,CH>>2);let c=t1.getContext('2d');c.drawImage(sharp,0,0,t1.width,t1.height);t2.getContext('2d').drawImage(t1,0,0,t2.width,t2.height);
  blurC=cnv(CW,CH);c=blurC.getContext('2d');c.drawImage(t2,0,0,CW,CH);{const zz=GL?1:1.03;c.drawImage(t2,-CW*(zz-1)/2,-CH*(zz-1),CW*zz,CH*zz)}c.fillStyle='rgba(170,185,210,.4)';c.fillRect(0,0,CW,CH);maskDirty=true}
 function build(){W=innerWidth;H=innerHeight;S=Math.min(devicePixelRatio||1,SCAP);CW=cv.width=Math.round(W*S);CH=cv.height=Math.round(H*S);U=S*Math.max(.85,Math.min(W,H)/400);
  fogC=cnv(CW,CH);fx=fogC.getContext('2d');ringC=cnv(CW,CH);rx=ringC.getContext('2d');mask=cnv(Math.round(CW*MS),Math.round(CH*MS));mx=mask.getContext('2d',{willReadFrequently:true});spr=mkSprite();gw=Math.ceil(CW*GS);gh=Math.ceil(CH*GS);G=new Uint8Array(gw*gh);buildScene();
- drops=[];for(let i=0;i<90;i++)mk(R(GB.x0,GB.x1),R(GB.y0,GB.y1),Math.pow(Math.random(),1.8)*7*U+2*U,{g:Math.random()<.5?R(.002,.007)*U:0})}
+ drops=[];if(!introRan){introRan=true}else{introOn=false;FI=1;for(let i=0;i<90;i++)mk(R(GB.x0,GB.x1),R(GB.y0,GB.y1),Math.pow(Math.random(),1.8)*7*U+2*U,{g:Math.random()<.5?R(.002,.007)*U:0})}}
 function mk(x,y,r,o){const d={x,y,r,vx:0,vy:0,g:0,rc:R(6.5,11)*U,mv:false,act:0,px:x,py:y,shed:0,...o};drops.push(d);return d}
 function wipe(x,y,r){const g=mx.createRadialGradient(x*MS,y*MS,0,x*MS,y*MS,r*MS);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.9,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');mx.fillStyle=g;mx.beginPath();mx.arc(x*MS,y*MS,r*MS,0,7);mx.fill();maskDirty=true}
 function line(x1,y1,x2,y2,w){mx.strokeStyle='#fff';mx.lineWidth=Math.max(1.2,w*MS);mx.lineCap='round';mx.beginPath();mx.moveTo(x1*MS,y1*MS);mx.lineTo(x2*MS,y2*MS);mx.stroke();maskDirty=true}
@@ -176,7 +177,7 @@ function stamp(x,y,r){const a=x*GS,b=y*GS,q=r*GS;for(let j=Math.max(0,Math.floor
 function fadeMask(el){el=el||.13;const q=25.5*el;for(let i=0;i<G.length;i++)if(G[i]){const t=G[i]-Math.floor(q+Math.random());G[i]=t>0?t:0}const id=mx.getImageData(0,0,mask.width,mask.height),d=id.data;let any=0;for(let i=3;i<d.length;i+=4)if(d[i]){const t=d[i]-Math.floor(q+Math.random());d[i]=t>0?t:0;any=1}if(any){mx.putImageData(id,0,0);maskDirty=true}}
 function refog(){fx.globalCompositeOperation='source-over';fx.drawImage(blurC,0,0);fx.globalCompositeOperation='destination-out';fx.drawImage(mask,0,0,CW,CH);maskDirty=false;if(GL){fx.fillStyle='#000';fx.beginPath();fx.rect(0,0,CW,CH);rr(fx,GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0,GL.r||0);fx.fill('evenodd')}
  if(0){rx.globalCompositeOperation='source-over';rx.clearRect(0,0,CW,CH);rx.drawImage(fogC,0,0);rx.globalCompositeOperation='destination-out';rx.drawImage(fogC,0,-3*S);rx.globalCompositeOperation='source-in';rx.fillStyle='rgba(235,242,255,.5)';rx.fillRect(0,0,CW,CH);rx.globalCompositeOperation='source-over'}}
-function update(f){for(let i=drops.length;i--;){const d=drops[i];
+function update(f){for(let i=drops.length;i--;){const d=drops[i];if(d.tr){d.r+=(d.tr-d.r)*.06*f+.01*U*f;if(d.r>=d.tr-.05*U){d.r=d.tr;d.tr=0}}
  if(d.sq!==undefined){d.sq+=f/16;d.vy=0;d.mv=false;const qq=1-Math.pow(1-Math.min(d.sq,1),3);wipe(d.x,d.y,d.r*(1+.9*qq)*1.05);if(d.sq>=1){burst(d);d.dead=1;drops.splice(i,1);continue}}else if(d.pin>0){d.pin-=f/60;if(d.g)d.r+=d.g*f*.3;d.vy=0;d.mv=false}
  else if(!d.mv){if(d.g){d.r+=d.g*f;if(d.r>d.rc/GM){d.mv=true;d.vx=GX*.1*U;d.vy=GY*.1*U}}}
  else{const k=d.r/U,g0=gv(d.x,d.y),sp=(.06+Math.pow(k,1.6)*.0095)*U*(1+.45*g0);d.vy+=(sp*GY-d.vy)*.05*f;if(Math.random()<(.002+.005/k)*(1-.7*g0)*f){d.vy*=.4;d.vx*=.4}d.vx=(d.vx+(Math.random()-.5)*.012*U*f)*.96;d.vx+=(sp*GX-d.vx)*.05*f;
@@ -211,13 +212,14 @@ let SCAP=1.5,qd=0,qf=0,qt=0;
 let last=performance.now(),acc=0,fa=0;
 const maxd=()=>st.eco==='on'?110:MAXD;
 let lastAct=0,pPX=0,pPY=0;['pointerdown','pointermove'].forEach(t=>cv.addEventListener(t,()=>{lastAct=performance.now()}));
-function isBusy(now){if(now<5000||now-lastAct<1500||maskDirty||snapA>0||flash>.02||Math.abs(PX-pPX)+Math.abs(PY-pPY)>.5)return true;for(const d of drops)if(d.mv||d.ab||d.sq!==undefined||d.act>0)return true;return false}
+function isBusy(now){if(introOn||now<5000||now-lastAct<1500||maskDirty||snapA>0||flash>.02||Math.abs(PX-pPX)+Math.abs(PY-pPY)>.5)return true;for(const d of drops)if(d.mv||d.ab||d.sq!==undefined||d.act>0)return true;return false}
 function frame(now){const eco=st.eco==='on',busy=isBusy(now),gap=eco?(busy?1/30:1/10):(busy?0:1/15);if((now-last)/1000<gap-.004){requestAnimationFrame(frame);return}pPX=PX;pPY=PY;const dt=Math.min(.08,(now-last)/1000),f=dt*60;last=now;if(!qd&&gap===0){qf++;qt+=dt;if(qt>4){qd=1;if(qf/qt<35&&SCAP>1){SCAP=1;build()}}}
+ if(introOn){introT+=dt;FI=Math.min(1,introT/7);FI=FI*FI*(3-2*FI);const want=Math.floor(90*Math.pow(Math.min(1,Math.max(0,(introT-.8)/8)),1.3));while(introN<want){introN++;const b=GB,d=mk(R(b.x0,b.x1),R(b.y0,b.y1),.6*U,{g:Math.random()<.5?R(.002,.007)*U:0});d.tr=Math.pow(Math.random(),1.8)*7*U+2*U}if(introT>9.5){introOn=false;FI=1}}
  const tg2=st.tilt==='on'&&hasTilt?tilt:{x:0,y:1},ks=Math.min(1,.08*f);gs.x+=(tg2.x-gs.x)*ks;gs.y+=(tg2.y-gs.y)*ks;const mg=Math.hypot(gs.x,gs.y);if(mg>.15){UX=gs.x/mg;UY=gs.y/mg}else{UX=0;UY=1}GM=Math.min(1,Math.max(.45,mg));GX=UX*GM;GY=UY*GM;
  base.x+=(gs.x-base.x)*Math.min(1,.004*f);base.y+=(gs.y-base.y)*Math.min(1,.004*f);PX=Math.max(-CW*.015,Math.min(CW*.015,-(gs.x-base.x)*CW*.04));PY=0;if(GL){PX=0}
  acc+=RAINS.find(x=>x.id===st.rain).rate*dt*(eco?.6:1);while(acc>1){acc--;const big=Math.random()<.25;mk(R(GB.x0,GB.x1),R(GB.y0,GB.y1),(big?R(4.5,6.5):R(2,3.6))*U,{g:R(.003,.009)*U})}
  update(f);merge(f);if(drops.length>maxd())trim();fa+=dt;if(fa>.13){const el=fa;fa=0;fadeMask(el)}if(maskDirty)refog();
- ZZ=GL?1:1.03;cx.drawImage(sharp,-PX-CW*(ZZ-1)/2,-CH*(ZZ-1),CW*ZZ,CH*ZZ);cx.globalAlpha=Math.min(1,st.fog*1.12+.06);cx.drawImage(fogC,0,0);cx.globalAlpha=1;if(GL){cx.save();cx.beginPath();rr(cx,GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0,GL.r||0);cx.clip()}drawDrops();if(GL)cx.restore();if(snapA>0){cx.globalAlpha=snapA;cx.drawImage(snap,0,0);cx.globalAlpha=1;snapA=Math.max(0,snapA-dt/1.4)}
+ ZZ=GL?1:1.03;cx.drawImage(sharp,-PX-CW*(ZZ-1)/2,-CH*(ZZ-1),CW*ZZ,CH*ZZ);cx.globalAlpha=Math.min(1,st.fog*1.12+.06)*FI;cx.drawImage(fogC,0,0);cx.globalAlpha=1;if(GL){cx.save();cx.beginPath();rr(cx,GL.x0,GL.y0,GL.x1-GL.x0,GL.y1-GL.y0,GL.r||0);cx.clip()}drawDrops();if(GL)cx.restore();if(snapA>0){cx.globalAlpha=snapA;cx.drawImage(snap,0,0);cx.globalAlpha=1;snapA=Math.max(0,snapA-dt/1.4)}
  if(flash>.02){cx.fillStyle=`rgba(190,205,255,${flash*.28})`;cx.fillRect(0,0,CW,CH);flash*=Math.pow(.9,f)}if(st.bri<.995){cx.fillStyle='rgba(0,0,0,'+(1-st.bri)+')';cx.fillRect(0,0,CW,CH)}else if(st.bri>1.005){cx.globalCompositeOperation='lighter';cx.fillStyle='rgba(255,255,255,'+(st.bri-1)*.4+')';cx.fillRect(0,0,CW,CH);cx.globalCompositeOperation='source-over'}
  requestAnimationFrame(frame)}
 
