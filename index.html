@@ -327,7 +327,7 @@ function tmShow(){const el=$('#tm'),act=tm.left>0||tm.done;let s='00:00',on=0,co
 chips('#c-ck',[{id:'off',name:'オフ'},{id:'on',name:'オン'}],'clock',tmShow);
 setInterval(()=>{if(!(tm.left>0||tm.done))tmShow()},500);
 /* 数字の位置：長押しで移動・保存 */
-const tmEl=$('#tm');let tpos={x:.5,y:.19},tdrag=null;
+const tmEl=$('#tm');let tpos={x:.5,y:.24},tdrag=null;
 let kUser=1,kmax=6;
 function tmFit(){tmEl.style.setProperty('--k',1);const w1=tmEl.offsetWidth||120,h1=tmEl.offsetHeight||44;kmax=Math.max(.6,Math.min(6,innerWidth*.96/w1,innerHeight*.9/h1));tmEl.style.setProperty('--k',Math.min(kUser,kmax));const ts=$('#ts');ts.max=Math.round(kmax*100);if(document.activeElement!==ts)ts.value=Math.min(kUser,kmax)*100}
 try{const v=JSON.parse(localStorage.getItem('suiteki.tm')||'null');if(v&&isFinite(v.x)&&isFinite(v.y))tpos={x:v.x,y:v.y}}catch(_){}
@@ -344,7 +344,7 @@ const pEnd=e=>{tpts.delete(e.pointerId);if(tpin&&tpts.size<2){tpin=null;saveTs()
 tmEl.addEventListener('pointerup',pEnd);tmEl.addEventListener('pointercancel',pEnd);
 tmEl.addEventListener('wheel',e=>{e.preventDefault();kUser=Math.min(kmax,Math.min(6,Math.max(.6,Math.min(kUser,kmax)*(e.deltaY<0?1.08:.93))));tmFit();tmPlace();saveTs()},{passive:false});
 addEventListener('resize',()=>{tmFit();tmPlace()});setInterval(()=>{if(!tdrag&&tmEl.classList.contains('on')){tmFit();tmPlace()}},1000);tmPlace();
-{const b=document.createElement('button');b.className='chip';b.textContent='デフォルト';b.onclick=()=>{tpos={x:.5,y:.19};try{localStorage.removeItem('suiteki.tm')}catch(_){}tmFit();kUser=Math.round((.6+kmax)/2*100)/100;tmFit();tmPlace();saveTs()};$('#c-ck').append(b)}
+{const b=document.createElement('button');b.className='chip';b.textContent='デフォルト';b.onclick=()=>{tpos={x:.5,y:.24};try{localStorage.removeItem('suiteki.tm')}catch(_){}tmFit();kUser=Math.round((.6+kmax)/2*100)/100;tmFit();tmPlace();saveTs()};$('#c-ck').append(b)}
 const tmc=$('#c-tm'),mkc=(t,fn)=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>fn(b);tmc.append(b);return b};
 function tmStart(m){if(!AC)initAudio();AC.resume();tm.left=m*60;tm.run=true;tm.done=false;tm.end=performance.now()+tm.left*1000;pb.textContent='一時停止';tmShow()}
 [5,15,30,60].forEach(m=>mkc(m+'分',()=>tmStart(m)));
@@ -355,7 +355,7 @@ function chime(){if(!AC||!st.on)return;[0,.35,.7].forEach((o,i)=>{const t=AC.cur
 function tmEnd(){tm.run=false;tm.left=0;tm.done=true;tmShow();chime();if(tm.fade)setTimeout(()=>{if(AC)master.gain.setTargetAtTime(0,AC.currentTime,2);setTimeout(()=>{st.on=false;$('#snd').textContent='音 OFF';vol()},8000)},3000);setTimeout(()=>{tm.done=false;tmShow()},8000)}
 setInterval(()=>{if(!tm.run)return;tm.left=(tm.end-performance.now())/1000;if(tm.left<=0)tmEnd();else tmShow()},250);
 $('#br').oninput=e=>{st.br=e.target.value/100};
-{let k=.75;try{k=parseFloat(localStorage.getItem('suiteki.ts'))||.75}catch(_){}k=Math.min(6,Math.max(.6,k));const ts=$('#ts');ts.value=k*100;const ap=()=>{kUser=k;tmFit();tmPlace()};ap();ts.oninput=e=>{k=e.target.value/100;ap()};ts.onchange=()=>{try{localStorage.setItem('suiteki.ts',k)}catch(_){}}}
+{let k=.9;try{k=parseFloat(localStorage.getItem('suiteki.ts'))||.9}catch(_){}k=Math.min(6,Math.max(.6,k));const ts=$('#ts');ts.value=k*100;const ap=()=>{kUser=k;tmFit();tmPlace()};ap();ts.oninput=e=>{k=e.target.value/100;ap()};ts.onchange=()=>{try{localStorage.setItem('suiteki.ts',k)}catch(_){}}}
 if(document.fullscreenEnabled){const b=document.createElement('button');b.className='chip';b.textContent='全画面';b.onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(_){}};document.querySelector('.btns').append(b)}
 $('#rst').onclick=()=>{G.fill(0);mx.clearRect(0,0,mask.width,mask.height);maskDirty=true};
 
