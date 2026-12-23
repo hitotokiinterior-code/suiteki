@@ -82,6 +82,12 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0 0}
 #menu .legal{flex:none;margin:0}
 #pay .card{max-height:92vh;overflow-y:auto;padding:16px 20px}#pay .btn2{flex-direction:row;flex-wrap:wrap;justify-content:center}
 }
+.sw{position:relative;width:48px;height:28px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.1);padding:0;cursor:pointer;transition:background .25s,border-color .25s;flex:none}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#c9d8ec;transition:transform .25s,background .25s;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.sw.on{background:rgba(169,193,222,.45);border-color:var(--acc)}.sw.on i{transform:translateX(20px);background:#fff}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.swrow h4{margin:0}.swrow .chips{flex:none;align-items:center}
+.swl{font-size:13px;letter-spacing:.1em;color:var(--ink)}.btns{align-items:center}.btns .swl{margin-left:4px;margin-right:-2px}
+.swline{display:flex;align-items:center;gap:10px;width:100%;margin-top:6px}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="tm"></div>
@@ -352,7 +358,7 @@ const pb=mkc('一時停止',()=>{if(tm.left<=0)return;tm.run=!tm.run;if(tm.run)t
 mkc('リセット',()=>{tm.left=0;tm.run=false;tm.done=false;pb.textContent='一時停止';tmShow()});
 mkc('終了時に音を止める',b=>{tm.fade=!tm.fade;b.classList.toggle('on',tm.fade)});
 function chime(){if(!AC||!st.on)return;[0,.35,.7].forEach((o,i)=>{const t=AC.currentTime+o,os=AC.createOscillator(),g=AC.createGain();os.frequency.value=[784,988,1319][i];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+3);os.connect(g);g.connect(master);os.start(t);os.stop(t+3.1)})}
-function tmEnd(){tm.run=false;tm.left=0;tm.done=true;tmShow();chime();if(tm.fade)setTimeout(()=>{if(AC)master.gain.setTargetAtTime(0,AC.currentTime,2);setTimeout(()=>{st.on=false;$('#snd').textContent='音 OFF';vol()},8000)},3000);setTimeout(()=>{tm.done=false;tmShow()},8000)}
+function tmEnd(){tm.run=false;tm.left=0;tm.done=true;tmShow();chime();if(tm.fade)setTimeout(()=>{if(AC)master.gain.setTargetAtTime(0,AC.currentTime,2);setTimeout(()=>{st.on=false;vol();if(window.sndUI)sndUI()},8000)},3000);setTimeout(()=>{tm.done=false;tmShow()},8000)}
 setInterval(()=>{if(!tm.run)return;tm.left=(tm.end-performance.now())/1000;if(tm.left<=0)tmEnd();else tmShow()},250);
 $('#br').oninput=e=>{st.br=e.target.value/100};
 {let k=.9;try{k=parseFloat(localStorage.getItem('suiteki.ts'))||.9}catch(_){}k=Math.min(6,Math.max(.6,k));const ts=$('#ts');ts.value=k*100;const ap=()=>{kUser=k;tmFit();tmPlace()};ap();ts.oninput=e=>{k=e.target.value/100;ap()};ts.onchange=()=>{try{localStorage.setItem('suiteki.ts',k)}catch(_){}}}
@@ -413,6 +419,10 @@ const LEGAL={t:`<p>この利用規約（以下「本規約」）は、「すい�
 function showLegal(k){$('#lg').classList.add('on');$('#lg-b').innerHTML=LEGAL[k];$('#lg-b').scrollTop=0;$('#lg-t').classList.toggle('on',k==='t');$('#lg-p').classList.toggle('on',k==='p')}
 $('#lg-t').onclick=()=>showLegal('t');$('#lg-p').onclick=()=>showLegal('p');$('#lg-x').onclick=()=>$('#lg').classList.remove('on');$('#lg').addEventListener('pointerdown',e=>{if(e.target.id==='lg')$('#lg').classList.remove('on')});
 {const lr=document.createElement('div');lr.className='legal';lr.innerHTML='<a data-lg="t">利用規約</a><a data-lg="p">プライバシーポリシー</a>';$('.btns').after(lr);$('#pay .card').insertAdjacentHTML('beforeend','<div class="legal" style="margin-top:14px"><a data-lg="t">利用規約</a><a data-lg="p">プライバシーポリシー</a></div>');document.querySelectorAll('[data-lg]').forEach(a=>a.onclick=()=>showLegal(a.dataset.lg))}
+{const mkSw=(c,key,fn)=>{[...c.querySelectorAll('.chip')].filter(b=>b.textContent==='オン'||b.textContent==='オフ').forEach(b=>b.remove());const s=document.createElement('button');s.className='sw';s.setAttribute('role','switch');s.innerHTML='<i></i>';const u=()=>{const on=st[key]==='on';s.classList.toggle('on',on);s.setAttribute('aria-checked',on)};s.onclick=()=>{st[key]=st[key]==='on'?'off':'on';u();fn&&fn()};u();c.prepend(s);c.closest('.row').classList.add('swrow')};
+ mkSw($('#c-tl'),'tilt',()=>tiltInit());mkSw($('#c-eco'),'eco',ecoApply);mkSw($('#c-ck'),'clock',tmShow);
+ const fb=[...$('#c-tm').children].find(x=>x.textContent==='終了時に音を止める');if(fb){const l=document.createElement('span');l.className='swl';l.textContent='終了時に音を止める';const s=document.createElement('button');s.className='sw';s.setAttribute('role','switch');s.innerHTML='<i></i>';const u=()=>{s.classList.toggle('on',tm.fade);s.setAttribute('aria-checked',tm.fade)};s.onclick=()=>{tm.fade=!tm.fade;u()};u();const w=document.createElement('div');w.className='swline';w.append(l,s);fb.replaceWith(w)}
+ const sn=$('#snd'),sl=document.createElement('span');sl.className='swl';sl.textContent='音';sn.before(sl);sn.className='sw';sn.innerHTML='<i></i>';sn.setAttribute('role','switch');sn.setAttribute('aria-label','音');window.sndUI=()=>{sn.classList.toggle('on',st.on);sn.setAttribute('aria-checked',st.on)};sn.onclick=()=>{st.on=!st.on;startAudio();vol();sndUI()};sndUI()}
 {const pn=[...document.querySelectorAll('#menu .panel')];[[0,['#fg','#bri','#br']],[1,['#vr','#vb']]].forEach(([i,ids])=>{const row=document.createElement('div');row.className='row';row.style.textAlign='center';const b=document.createElement('button');b.className='chip';b.textContent='デフォルト';b.onclick=()=>ids.forEach(q=>{const r=$(q);r.value=(+r.min+ +r.max)/2;r.dispatchEvent(new Event('input',{bubbles:true}))});row.append(b);pn[i].append(row)})}
 if(st.eco==='on')SCAP=1;build();schedThunder();requestAnimationFrame(frame);
 </script></body></html>
