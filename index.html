@@ -113,11 +113,13 @@ input[type=range]{height:6px}
 .dev{display:flex;justify-content:center;gap:8px;flex:none;margin:6px 0 0;opacity:.6}.dev .chip{font-size:11px;padding:4px 10px}
 #menu{height:min(76vh,660px);height:min(76dvh,660px)}
 @media (orientation:landscape) and (max-height:560px){#menu{height:auto}}
+#menu{bottom:var(--adh,0px)}
+@media (orientation:landscape) and (max-height:560px){#menu{bottom:var(--adh,0px)}}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="tm"></div>
 <div id="lg"><div class="card"><div class="tt"><button class="chip on" id="lg-t">利用規約</button><button class="chip" id="lg-p">プライバシーポリシー</button></div><div class="body" id="lg-b"></div><button class="chip x" id="lg-x">閉じる</button></div></div>
-<div id="pay"><div class="card"><h3>プレミアム</h3><p>すべての窓・雨音・BGMが<br>いつでも選べるようになります。</p><p style="font-size:12px;color:var(--mute)">窓 6種／雨音 6種／BGM 4種<br>一度のお支払いで、ずっと使えます。</p><div class="price" id="price">買い切り　¥ ---</div><div class="btn2"><button class="chip buy" id="buy">購入する</button><button class="chip" id="rstr">購入を復元</button><button class="chip" id="payx">閉じる</button></div></div></div>
+<div id="pay"><div class="card"><h3>プレミアム</h3><p>すべての窓・雨音・BGMが<br>いつでも選べるようになります。</p><p style="font-size:12px;color:var(--mute)">窓 6種／雨音 6種／BGM 4種／広告の非表示<br>一度のお支払いで、ずっと使えます。</p><div class="price" id="price">買い切り　¥ ---</div><div class="btn2"><button class="chip buy" id="buy">購入する</button><button class="chip" id="rstr">購入を復元</button><button class="chip" id="payx">閉じる</button></div></div></div>
 <button id="mb" aria-label="設定">···</button>
 <div id="hint"><h1>すいてき</h1><p>日常に一滴の休息を</p><small>タップして始める</small></div>
 <div id="menu">
@@ -145,9 +147,10 @@ const RAINS=[
  {id:'heavy',name:'強い雨',rate:5,hp:900,lp:5200,g:.16,tick:9},
  {id:'storm',name:'雷雨',rate:5,hp:900,lp:5200,g:.16,tick:9,thunder:1},
  {id:'thunder',name:'雷音',rate:1.5,hp:800,lp:3200,g:.018,thunder:2,flash:0},
- {id:'after',name:'雨上がり',rate:.25,hp:1200,lp:2600,g:.012,plop:.9,pi:[900,3000],pf:[650,1500],birds:1}];
+ {id:'after',name:'雨上がり',rate:.25,nobed:1,plop:.9,pi:[900,3000],pf:[650,1500],birds:1}];
 const st={scene:'city',rain:'normal',bgm:'lofi',vr:.7,vb:.5,br:1,fog:.7,eco:'off',bri:1,clock:'off',tilt:'on',on:true};
 const $=s=>document.querySelector(s),R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+const NATIVE=!!(window.Capacitor&&typeof Capacitor.isNativePlatform==='function'&&Capacitor.isNativePlatform());
 
 /* ================= 背景シーン（手続き生成。画像に差し替え可） ================= */
 function seeded(n){let a=n>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -280,7 +283,7 @@ function initAudio(){AC=new(window.AudioContext||window.webkitAudioContext)();ma
  verb=AC.createConvolver();const len=AC.sampleRate*3,ib=AC.createBuffer(2,len,AC.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5)}
  verb.buffer=ib;const vg=AC.createGain();vg.gain.value=.6;verb.connect(vg);vg.connect(bgmG);nz={p:mkNoise('p'),b:mkNoise('b'),w:mkNoise('w')};vol()}
 function vol(){if(!AC)return;rainG.gain.value=st.vr**2;bgmG.gain.value=st.vb**2*1.2;master.gain.setTargetAtTime(st.on?1:0,AC.currentTime,.2)}
-function startAudio(){wake();tiltInit();if(!AC)initAudio();AC.resume();if(!started){started=1;setRain();setBgm()}}
+function startAudio(){wake();tiltInit();if(!AC)initAudio();AC.resume();if(!started){started=1;setRain();setBgm();setTimeout(adsStart,1200)}}
 function media(url,bus){const a=new Audio(url);a.loop=true;a.crossOrigin='anonymous';const s=AC.createMediaElementSource(a);s.connect(bus);a.play();return()=>{a.pause();s.disconnect()}}
 function hit(t,d,f,q,g,o){const s=AC.createBufferSource();s.buffer=nz.w;const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;const v=AC.createGain();v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(v);v.connect(o||B.dry);s.start(t,Math.random()*3);s.stop(t+d+.05)}
 function kick(t,g){const o=AC.createOscillator(),v=AC.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(v);v.connect(B.dry);o.start(t);o.stop(t+.35)}
@@ -310,7 +313,7 @@ function setBgm(){if(!AC)return;bgmH&&bgmH();bgmH=null;const tr=TRACKS.find(x=>x
 function setRain(){if(!AC)return;rainH&&rainH();const def=RAINS.find(x=>x.id===st.rain),out=AC.createGain(),stops=[];out.gain.value=0;out.gain.setTargetAtTime(1,AC.currentTime,.8);out.connect(rainG);
  if(def.url)stops.push(media(def.url,out));else{
   const L=(t1,f1,t2,f2,g)=>{const s=AC.createBufferSource();s.buffer=nz.p;s.loop=true;const a=AC.createBiquadFilter(),b=AC.createBiquadFilter(),gg=AC.createGain();a.type=t1;a.frequency.value=f1;b.type=t2;b.frequency.value=f2;gg.gain.value=g;s.connect(a);a.connect(b);b.connect(gg);gg.connect(out);s.start(0,Math.random()*3);stops.push(()=>s.stop())};
-  L('highpass',def.hp,'lowpass',def.lp,def.g*1.6);L('lowpass',420,'lowpass',420,def.g*(def.low?1.3:.4));
+  if(!def.nobed){L('highpass',def.hp,'lowpass',def.lp,def.g*1.6);L('lowpass',420,'lowpass',420,def.g*(def.low?1.3:.4))}
   if(def.tick){const iv=setInterval(()=>hit(AC.currentTime,.05,R(def.tf?def.tf[0]:1800,def.tf?def.tf[1]:6500),9,R(.03,.12)*(def.tg||1),out),1000/def.tick);stops.push(()=>clearInterval(iv))}
   if(def.plop){let on=1,tm;const pl=()=>{if(!on)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f0=R(def.pf?def.pf[0]:520,def.pf?def.pf[1]:980);o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*1.6,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(R(.05,.1)*def.plop,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(out);o.start(t);o.stop(t+.25);tm=setTimeout(pl,R(def.pi?def.pi[0]:500,def.pi?def.pi[1]:1700))};pl();stops.push(()=>{on=0;clearTimeout(tm)})}
   if(def.birds){let on2=1,tb;const bd=()=>{if(!on2)return;const n=2+(Math.random()*4|0),f0=R(2600,4200);for(let i=0;i<n;i++){const t=AC.currentTime+i*R(.09,.16),o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f0*R(.9,1.15),t);o.frequency.exponentialRampToValueAtTime(f0*R(1.2,1.6),t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025*def.birds,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g);g.connect(out);o.start(t);o.stop(t+.1)}tb=setTimeout(bd,R(5000,14000))};tb=setTimeout(bd,R(1500,4000));stops.push(()=>{on2=0;clearTimeout(tb)})}}
@@ -326,10 +329,10 @@ menu.addEventListener('click',()=>showMenu(true));menu.addEventListener('input',
 function chips(id,list,key,fn){const el=$(id);list.forEach(o=>{const b=document.createElement('button');b.className='chip'+(o.id===st[key]?' on':'');const lk=FREE[key]&&!FREE[key].includes(o.id);b.innerHTML=o.name+(lk?LOCK:'');if(lk)b.classList.add('locked');b.onclick=()=>{if(lk&&!isPro()){showPay();return}st[key]=o.id;[...el.children].forEach(x=>x.classList.toggle('on',x===b));fn()};el.append(b)})}
 try{const v=JSON.parse(localStorage.getItem('suiteki.st')||'{}');if(SCENES.some(x=>x.id===v.scene))st.scene=v.scene;if(RAINS.some(x=>x.id===v.rain))st.rain=v.rain;if(TRACKS.some(x=>x.id===v.bgm))st.bgm=v.bgm;for(const k of['vr','vb'])if(v[k]>=0&&v[k]<=1)st[k]=v[k];if(v.br>=.4&&v.br<=2.2)st.br=v.br;if(v.clock==='on'||v.clock==='off')st.clock=v.clock;if(v.tilt==='on'||v.tilt==='off')st.tilt=v.tilt;if(v.fog>=.2&&v.fog<=1)st.fog=v.fog;if(v.eco==='on'||v.eco==='off')st.eco=v.eco;if(v.bri>=.2&&v.bri<=1.4)st.bri=v.bri;if(typeof v.on==='boolean')st.on=v.on}catch(_){}
 $('#snd').textContent=st.on?'音 ON':'音 OFF';/* 無料版とプレミアム：無料で選べるものをここで決める。実際の課金はアプリ側が window.suitekiBuy / suitekiRestore を用意して繋ぐ */
-const FREE={scene:['city','forest'],rain:['light','normal'],bgm:['none','lofi','piano']},FD={scene:'city',rain:'normal',bgm:'lofi'},TEST_UNLOCK=true;
+const FREE={scene:['city','forest'],rain:['light','normal'],bgm:['none','lofi','piano']},FD={scene:'city',rain:'normal',bgm:'lofi'},TEST_UNLOCK=!NATIVE;
 const LOCK='<svg class="lk" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const isPro=()=>{try{return window.SUITEKI_PRO===true||localStorage.getItem('suiteki.pro')==='1'}catch(_){return window.SUITEKI_PRO===true}};
-function setPro(v){try{localStorage.setItem('suiteki.pro',v?'1':'0')}catch(_){}window.SUITEKI_PRO=!!v;document.body.classList.toggle('pro',!!v)}
+function setPro(v){try{localStorage.setItem('suiteki.pro',v?'1':'0')}catch(_){}window.SUITEKI_PRO=!!v;document.body.classList.toggle('pro',!!v);if(v)adsStop()}
 const showPay=()=>$('#pay').classList.add('on'),hidePay=()=>$('#pay').classList.remove('on');
 if(!isPro())for(const k of Object.keys(FREE))if(!FREE[k].includes(st[k]))st[k]=FD[k];
 document.body.classList.toggle('pro',isPro());
@@ -390,7 +393,7 @@ function tmEnd(){tm.run=false;tm.left=0;tm.done=true;tmShow();chime();if(tm.fade
 setInterval(()=>{if(!tm.run)return;tm.left=(tm.end-performance.now())/1000;if(tm.left<=0)tmEnd();else tmShow()},250);
 $('#br').oninput=e=>{st.br=e.target.value/100};
 {let k=.9;try{k=parseFloat(localStorage.getItem('suiteki.ts'))||.9}catch(_){}k=Math.min(6,Math.max(.6,k));const ts=$('#ts');ts.value=k*100;const ap=()=>{kUser=k;tmFit();tmPlace()};ap();ts.oninput=e=>{k=e.target.value/100;ap()};ts.onchange=()=>{try{localStorage.setItem('suiteki.ts',k)}catch(_){}}}
-if(document.fullscreenEnabled){const b=document.createElement('button');b.className='chip';b.textContent='全画面';b.onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(_){}};document.querySelector('.btns').append(b)}
+if(document.fullscreenEnabled&&!NATIVE){const b=document.createElement('button');b.className='chip';b.textContent='全画面';b.onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(_){}};document.querySelector('.btns').append(b)}
 const rstB=$('#rst');if(rstB)rstB.onclick=()=>{G.fill(0);mx.clearRect(0,0,mask.width,mask.height);maskDirty=true};
 
 $('#mb').onclick=()=>showMenu(!menu.classList.contains('on'));
@@ -408,39 +411,45 @@ const OP={name:'【運営者名】',mail:'【連絡先メールアドレス】',
 const LEGAL={t:`<p>この利用規約（以下「本規約」）は、「すいてき」（以下「本アプリ」）の利用条件を定めるものです。本アプリを利用することで、本規約に同意したものとみなします。</p>
 <h4>第1条（本アプリについて）</h4>
 <p>本アプリは、雨の窓ガラスの映像と環境音・音楽で、くつろぎの時間を過ごすためのアプリです。医療・治療・睡眠の改善などの効果を保証するものではありません。</p>
-<h4>第2条（有料機能）</h4>
-<p>一部の機能（背景・雨音・BGMなど）は、有料のプレミアム（買い切り）で利用できます。購入・支払い・返金・購入の復元は、App Store（Apple）の規約と手順に従います。提供する機能の内容は、改善のため、予告なく変更することがあります。</p>
-<h4>第3条（禁止事項）</h4>
-<p>次の行為を禁止します。<br>① 法令または公序良俗に反する行為<br>② 本アプリの複製、改変、再配布、逆コンパイルなど（法令で認められる範囲を除きます）<br>③ 本アプリの動作や運営を妨げる行為<br>④ 第三者または運営者の権利を侵害する行為</p>
-<h4>第4条（権利）</h4>
+<h4>第2条（無料版とプレミアム）</h4>
+<p>無料版では、一部の機能（窓2種、雨音2種、BGM2種）を利用でき、画面の下に広告が表示されます。有料のプレミアム（買い切り）を購入すると、すべての機能が利用でき、広告が表示されなくなります。購入・支払い・返金・購入の復元は、App Store（Apple）の規約と手順に従います。提供する機能の内容は、改善のため、予告なく変更することがあります。</p>
+<h4>第3条（広告）</h4>
+<p>無料版の広告は、Google AdMob などの第三者の広告配信サービスにより配信されます。広告の内容や、広告から移動した先のサイトは、運営者が管理するものではありません。広告に関する情報の取り扱いは、プライバシーポリシーをご覧ください。</p>
+<h4>第4条（禁止事項）</h4>
+<p>次の行為を禁止します。<br>① 法令または公序良俗に反する行為<br>② 本アプリの複製、改変、再配布、逆コンパイルなど（法令で認められる範囲を除きます）<br>③ 本アプリの動作や運営を妨げる行為<br>④ 広告を不正にタップするなど、広告の配信を妨げる行為<br>⑤ 第三者または運営者の権利を侵害する行為</p>
+<h4>第5条（権利）</h4>
 <p>本アプリのプログラム、画像、音、デザインなどに関する権利は、運営者または正当な権利者に帰属します。本規約は、これらの権利を利用者に譲渡するものではありません。</p>
-<h4>第5条（安全にご利用いただくために）</h4>
+<h4>第6条（安全にご利用いただくために）</h4>
 <p>・「雷雨」では、画面が強く光ることがあります。光の刺激に敏感な方は、ご利用をお控えください。<br>・音量にご注意ください。歩行中・運転中など、周囲の音が必要なときは、使用しないでください。<br>・画面を点灯したまま使うため、電池の消費にご注意ください。</p>
-<h4>第6条（免責）</h4>
+<h4>第7条（免責）</h4>
 <p>本アプリは、現状のまま提供します。端末やOSの状態により、正しく動作しない場合があります。運営者は、運営者の故意または重大な過失による場合を除き、本アプリの利用により生じた損害について責任を負いません。ただし、消費者契約法など、法令により運営者が責任を負う場合は、その定めに従います。</p>
-<h4>第7条（規約の変更）</h4>
+<h4>第8条（規約の変更）</h4>
 <p>運営者は、必要に応じて本規約を変更できます。変更後の規約は、本アプリ内または運営者が指定する場所に掲載したときから効力を生じます。</p>
-<h4>第8条（準拠法・管轄）</h4>
+<h4>第9条（準拠法・管轄）</h4>
 <p>本規約は日本法に従います。本アプリに関して紛争が生じた場合は、法令に定めがある場合を除き、運営者の所在地を管轄する裁判所を第一審の管轄裁判所とします。</p>
-<h4>第9条（Appleについて）</h4>
+<h4>第10条（Appleについて）</h4>
 <p>本アプリが App Store で配信される場合、Apple の標準エンドユーザー使用許諾契約（Licensed Application End User License Agreement）も適用されます。Apple は、本アプリのサポートや保証の責任を負いません。</p>
 <h4>運営者・お問い合わせ</h4>
 <p>運営者：${OP.name}<br>連絡先：${OP.mail}<br>施行日：${OP.date}</p>`,p:`<p>「すいてき」（以下「本アプリ」）における、利用者の情報の取り扱いについて説明します。</p>
 <h4>1. 収集する情報</h4>
-<p>本アプリは、氏名、メールアドレス、電話番号、位置情報、連絡先、写真などの個人情報を収集しません。広告の配信や、利用状況の解析を行うためのサービスも、使用していません。</p>
+<p>運営者自身は、氏名、メールアドレス、電話番号、位置情報、連絡先、写真などの個人情報を収集しません。ただし、無料版では、広告の配信のために、第三者のサービス（Google AdMob）が、「4. 広告について」に書く情報を取得することがあります。</p>
 <h4>2. 端末内に保存する情報</h4>
 <p>背景、雨音、BGM、音量、時計の位置・大きさ、プレミアムの購入状態などの設定を、端末内にのみ保存します。これらは運営者のサーバーへ送信されません。</p>
 <h4>3. 使用する端末の機能</h4>
 <p>・モーションセンサー（傾き）：水滴の流れや景色の動きに使います。端末内でのみ処理し、保存・送信しません。<br>・画面を消灯させない機能、音の再生。<br>マイク、カメラ、位置情報は使用しません。</p>
-<h4>4. 購入について</h4>
-<p>プレミアムの購入は、App Store（Apple）が処理します。運営者は、クレジットカード情報などの決済情報を取得しません。</p>
-<h4>5. 外部サービス</h4>
+<h4>4. 広告について</h4>
+<p>無料版では、Google AdMob を使って、バナー広告を表示します。広告の配信、効果の測定、不正の防止のために、Google が、広告用の識別子（広告ID）、IPアドレス、端末の情報、アプリの利用状況（広告の表示やタップの記録）などを取得することがあります。</p>
+<p>iPhone では、トラッキングの許可を求める画面が出ることがあります。「許可しない」を選ぶと、広告IDは使われません。許可は、端末の「設定」アプリの「プライバシーとセキュリティ」の「トラッキング」から、いつでも変更できます。EEA・英国などでは、同意を求める画面が出ます。あとから変更したいときは、メニューの「広告の設定」から行えます。</p>
+<p>Google による情報の取り扱いは、Google のポリシー（https://policies.google.com/technologies/partner-sites）をご覧ください。プレミアムを購入すると、広告は表示されません。</p>
+<h4>5. 購入について</h4>
+<p>プレミアムの購入は、App Store（Apple）が処理します。購入状況の確認と復元のために、RevenueCat, Inc. のサービスを利用します。このとき、匿名の識別子と購入に関する情報が、RevenueCat に送信されます。運営者は、クレジットカード情報などの決済情報を取得しません。</p>
+<h4>6. そのほかの外部サービス</h4>
 <p>Web版では、文字を表示するために、Google Fonts からフォントを取得します。このとき、Google に IP アドレスなどが送信される場合があります。アプリ版で、フォントを端末内に同梱した場合は、この通信は行いません。</p>
-<h4>6. 第三者への提供</h4>
-<p>収集する個人情報がないため、第三者へ提供することはありません。</p>
-<h4>7. お子様の利用</h4>
-<p>本アプリは、お子様の個人情報も収集しません。</p>
-<h4>8. 本方針の変更</h4>
+<h4>7. 第三者への提供</h4>
+<p>広告の配信と購入状況の確認のために、上記の事業者に、情報が送信される場合があります。それ以外で、利用者の情報を第三者に提供することは、法令に基づく場合を除き、ありません。</p>
+<h4>8. お子様の利用</h4>
+<p>本アプリは、お子様を主な対象としていません。</p>
+<h4>9. 本方針の変更</h4>
 <p>必要に応じて、本方針を変更することがあります。変更後の内容は、本アプリ内または運営者が指定する場所に掲載します。</p>
 <h4>運営者・お問い合わせ</h4>
 <p>運営者：${OP.name}<br>連絡先：${OP.mail}<br>施行日：${OP.date}</p>`};
@@ -467,5 +476,25 @@ const THUMBS={"city": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
  dfb.onclick=()=>{const ti=[...m.querySelectorAll('.panel')].findIndex(p=>p.classList.contains('on'));if(ti===2){if(ckDef)ckDef.click()}else(SL[ti]||[]).forEach(q=>{const r=$(q);r.value=(+r.min+ +r.max)/2;r.dispatchEvent(new Event('input',{bubbles:true}))})};
  const sg=document.createElement('div');sg.className='sndg';sg.append(foot.querySelector('.swl'),$('#snd'));foot.prepend(dfb);foot.append(sg);
  const dev=document.createElement('div');dev.className='dev';[...foot.querySelectorAll(':scope > .chip')].forEach(b=>{if(b!==dfb)dev.append(b)});m.append(dev)}
+/* ===== ネイティブ連携（アプリ版だけ動く。Web版では何もしない） ===== */
+// 本番の値に書き換える場所：広告ユニットID、RevenueCatの公開APIキー。出荷前に admob.test を false に。
+const CFG={admob:{test:true,iosBanner:'【本番のバナー広告ユニットID】',testBanner:'ca-app-pub-3940256099942544/2934735716'},rc:{iosKey:'【RevenueCatの公開APIキー】',entitlement:'premium'}};
+const NP=(window.Capacitor&&Capacitor.Plugins)||{};
+let adsOn=false;
+const setAdH=h=>document.documentElement.style.setProperty('--adh',(h||0)+'px');
+async function adsStart(){if(!NATIVE||isPro()||adsOn||!NP.AdMob)return;const A=NP.AdMob;try{
+ let ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();if(!ci.canRequestAds)return;
+ if(ci.privacyOptionsRequirementStatus==='REQUIRED'&&!$('#adopt')){const a=document.createElement('a');a.id='adopt';a.textContent='広告の設定';a.onclick=()=>A.showPrivacyOptionsForm();const lg=document.querySelector('#menu .legal');if(lg)lg.append(a)}
+ try{const t=await A.trackingAuthorizationStatus();if(t&&t.status==='notDetermined')await A.requestTrackingAuthorization()}catch(_){}
+ await A.initialize();A.addListener('bannerAdSizeChanged',z=>setAdH(z&&z.height));
+ await A.showBanner({adId:CFG.admob.test?CFG.admob.testBanner:CFG.admob.iosBanner,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:!!CFG.admob.test});adsOn=true}catch(e){}}
+async function adsStop(){if(!NATIVE||!NP.AdMob)return;try{await NP.AdMob.removeBanner()}catch(_){}adsOn=false;setAdH(0)}
+const rcActive=ci=>!!(ci&&ci.entitlements&&ci.entitlements.active&&ci.entitlements.active[CFG.rc.entitlement]);
+async function rcInit(){if(!NATIVE||!NP.Purchases)return;const P=NP.Purchases;try{await P.configure({apiKey:CFG.rc.iosKey});
+ try{const o=await P.getOfferings(),pk=o.current&&o.current.availablePackages&&o.current.availablePackages[0];if(pk&&pk.product&&pk.product.priceString)$('#price').textContent='買い切り　'+pk.product.priceString}catch(_){}
+ const r=await P.getCustomerInfo(),on=rcActive(r.customerInfo||r);if(on&&!isPro())setPro(true);else if(!on&&isPro()&&!TEST_UNLOCK)setPro(false)}catch(_){}}
+if(NATIVE){window.suitekiBuy=async()=>{const P=NP.Purchases;if(!P)return false;try{const o=await P.getOfferings(),pk=o.current&&o.current.availablePackages&&o.current.availablePackages[0];if(!pk)return false;const r=await P.purchasePackage({aPackage:pk});return rcActive(r.customerInfo)}catch(e){return false}};
+ window.suitekiRestore=async()=>{const P=NP.Purchases;if(!P)return false;try{const r=await P.restorePurchases();return rcActive(r.customerInfo)}catch(e){return false}}}
+rcInit();
 if(st.eco==='on')SCAP=1;build();schedThunder();requestAnimationFrame(frame);
 </script></body></html>
