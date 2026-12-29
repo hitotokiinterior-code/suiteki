@@ -1,0 +1,10 @@
+{
+  "appId": "com.example.suiteki",
+  "appName": "すいてき",
+  "webDir": "www",
+  "backgroundColor": "#070b14",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}

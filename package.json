@@ -1,0 +1,10 @@
+{
+  "name": "suiteki",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "rm -rf www && mkdir -p www && cp index.html www/ && cp -r assets www/",
+    "sync": "npm run build && npx cap sync ios",
+    "ios": "npm run sync && npx cap open ios"
+  }
+}
